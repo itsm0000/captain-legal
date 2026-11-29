@@ -50,9 +50,9 @@ export function formatNumber(value) {
 /** @param {number} value */
 export const formatIQD = (value) => `${formatNumber(value)} د.ع`;
 
-const MONTHS = ["كانون الثاني", "شباط", "آذار", "نيسان", "أيار", "حزيران", "تموز", "آب", "أيلول", "تشرين الأول", "تشرين الثاني", "كانون الأول"];
+const MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
 
-/** A date as Baghdad reads it (UTC+3 all year since 2008): "1 تشرين الثاني 2026". */
+/** A date as Baghdad reads it (UTC+3 all year since 2008): "1 نوفمبر 2026". */
 /** @param {unknown} iso */
 export function formatDate(iso) {
   const at = Date.parse(String(iso ?? ""));
