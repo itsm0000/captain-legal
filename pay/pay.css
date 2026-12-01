@@ -1,0 +1,13 @@
+/* The owner-fee page (docs/pay/): the shop's tokens and parts (../shop/shop.css), on one narrow column. */
+main.pay { max-width: 560px; }
+.pay .hero { padding-bottom: 0; }
+.pay #balance h2 { color: var(--muted); font-size: 15px; font-weight: 600; }
+/* Plex Arabic's Latin zero is a small oval that reads as «٥» at this size: the amount uses the phone's own face. */
+.pay #balance .due { font-family: Roboto, "Segoe UI", system-ui, sans-serif; font-size: 40px; line-height: 1.2; margin: 4px 0 14px; font-variant-numeric: tabular-nums; }
+.pay #balance .banner { margin: 0 0 14px; }
+.pay #balance .banner .row { margin-top: 10px; }
+.pay .pay-button { min-height: 52px; font-size: 17px; }
+.pay .pay-button + .error { margin: 8px 0 0; }
+.pay .small-print { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+.pay #signin .btn.google { width: 100%; }
+.pay .foot-in { max-width: 560px; }

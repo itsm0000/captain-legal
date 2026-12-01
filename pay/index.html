@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src https://nzkbhyhmsscvvqhqdsdg.supabase.co; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="description" content="كابتن: رصيد رسوم الحجوزات لأصحاب الملاعب، يُدفع عبر زين كاش.">
+<title>رصيد ملاعبك · كابتن</title>
+<link rel="stylesheet" href="../shop/shop.css">
+<link rel="stylesheet" href="pay.css">
+<script type="module" src="pay.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="./" aria-label="كابتن، رصيد ملاعبك">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 100 114" width="26" height="30"><path d="M10 8H90V56C90 80 70 96 50 104C30 96 10 80 10 56Z" fill="currentColor"/><path d="M50 30L57 45L73 47L61 58L64 74L50 66L36 74L39 58L27 47L43 45Z" fill="#F2C94C"/></svg>
+      </span>
+      <span class="brand-name">كابتن</span>
+    </a>
+    <div id="account-chip" class="chip-slot"></div>
+  </div>
+</header>
+
+<main id="app" class="pay" aria-live="polite">
+  <section class="hero">
+    <h1>رصيد ملاعبك</h1>
+    <p>رسوم الحجوزات التي تمت عبر تطبيق كابتن ولُعبت في ملاعبك، تدفعها هنا عبر زين كاش.</p>
+  </section>
+  <div id="banner"></div>
+  <div id="returned"></div>
+  <section id="signin" class="card" hidden></section>
+  <section id="balance" class="card" hidden></section>
+  <noscript><p class="card">تحتاج هذه الصفحة إلى تشغيل JavaScript في متصفحك.</p></noscript>
+</main>
+
+<footer class="foot">
+  <div class="foot-in">
+    <h2>قبل أن تدفع</h2>
+    <ul>
+      <li>يُدفع الرصيد عبر زين كاش على صفحتهم، ولا نرى رقم محفظتك السري ولا نحفظ أي بيانات مصرفية.</li>
+      <li>لا يُحسب الرصيد مدفوعاً قبل أن يؤكد زين كاش الدفع لخادمنا مباشرة. ويظهر السداد في لوحة ملعبك في التطبيق بعد التأكيد.</li>
+      <li>الكشف بالتفصيل، حجزاً حجزاً، في لوحة ملعبك في تطبيق كابتن: «الرصيد والتقرير الشهري».</li>
+      <li>إذا دفعت مرتين، أو خُصم منك مبلغ ولم يُسجَّل، نعيده إليك. التفاصيل في <a href="../terms/#shop">شروط الدفع والاسترداد</a>.</li>
+    </ul>
+    <p class="foot-links"><a href="../terms/">شروط الاستخدام</a> · <a href="../privacy/">سياسة الخصوصية</a> · <a id="contact" href="mailto:captainappofficial@gmail.com">captainappofficial@gmail.com</a></p>
+  </div>
+</footer>
+</body>
+</html>
