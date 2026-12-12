@@ -41,8 +41,9 @@
   .way-out li + li { margin-top: 6px; }
   .way-out p { margin: 10px 0 0; color: var(--muted); font-size: 15px; }
   .key { display: inline-block; min-width: 1.8em; padding: 0 6px; border-radius: 8px; background: var(--soft); font-weight: 700; text-align: center; }
-  .tests { margin-top: 18px; text-align: start; }
-  .tests a { display: block; margin-top: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); text-decoration: none; }
+  .tiktok .store-button, .tiktok #app-icon { display: none; }
+  .tiktok .way-out { margin: 0 0 22px; }
+  .menu-row { display: inline-flex; align-items: center; gap: 8px; direction: ltr; padding: 2px 12px; border-radius: 10px; background: var(--soft); font-weight: 700; white-space: nowrap; }
   .back { margin-top: auto; padding-top: 24px; background: none; border: 0; color: var(--muted); font: inherit; font-size: 15px; text-decoration: underline; cursor: pointer; }
   a { color: var(--gold); }
   [lang="en"] { direction: ltr; unicode-bidi: isolate; white-space: nowrap; }
@@ -60,18 +61,18 @@
     <!-- inside another app's browser, shown when the button could not open the store -->
     <div class="way-out" id="way-out" hidden>
       <div class="arrows" aria-hidden="true"><span>↑</span><span>↑</span></div>
-      <h2>الزر ما فتح المتجر؟ سوّي هاي:</h2>
+      <h2 id="way-out-title">الزر ما فتح المتجر؟ سوّي هاي:</h2>
       <ol>
         <li>اضغط النقاط الثلاث <span class="key">⋯</span> فوگ</li>
-        <li>اختار <b>«فتح في المتصفح»</b> أو «<span lang="en">Open in browser</span>»</li>
+        <li>اختار <span class="menu-row"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m16.2 7.8-2.9 6.4-6.4 2.9 2.9-6.4z"/></svg>Open in browser</span> أو «فتح في المتصفح»</li>
       </ol>
-      <p>وبعدها اضغط الزر الذهبي مرة ثانية ويفتحلك المتجر مباشرة، بدون تسجيل دخول.</p>
+      <p>أو افتح <span lang="en">Google Play</span> واكتب بالبحث: <span class="search-words">كابتن حجز ملاعب</span></p>
     </div>
     <img class="app-icon" id="app-icon" src="icon.png" width="96" height="96" alt="أيقونة كابتن">
     <h1>كابتن صار على <span lang="en">Google Play</span></h1>
     <p class="lead">احجز ملعب كرة القدم القريب منك خلال دقائق، وادفع نقداً في الملعب.</p>
-    <a class="go" id="install" href="https://play.google.com/store/apps/details?id=com.captain.football">نزّل من <span lang="en">Google Play</span></a>
-    <p class="after">مجاني للاعبين، وما يحتاج مجموعة ولا خطوات: اضغط <b>«تثبيت»</b> وبس.</p>
+    <a class="go store-button" id="install" href="https://play.google.com/store/apps/details?id=com.captain.football">نزّل من <span lang="en">Google Play</span></a>
+    <p class="after store-button">مجاني للاعبين، وما يحتاج مجموعة ولا خطوات: اضغط <b>«تثبيت»</b> وبس.</p>
     <ul class="points">
       <li><b>للاعبين:</b> شوف الملاعب القريبة والمواعيد الفارغة، واحجز موعدك.</li>
       <li><b>لصاحب الملعب:</b> ضيف ملعبك من التطبيق، وخلّي الحجوزات توصلك مرتّبة.</li>
@@ -81,7 +82,6 @@
       <p>افتح <span lang="en">Google Play</span> بتلفونك واكتب بالبحث: <span class="search-words">كابتن حجز ملاعب</span></p>
       <a class="go quiet" id="install-again" href="https://play.google.com/store/apps/details?id=com.captain.football">أو افتح صفحة المتجر من هنا</a>
     </div>
-    <div class="tests" id="tests" hidden></div>
   </section>
 
   <section data-step="iphone">
@@ -139,18 +139,33 @@
   again.href = PLAY;
   // Android: the button must open the Play Store app itself. On Google's web listing people are signed out inside
   // TikTok, and «Install» answers "Please sign in" (the owner's phone, 12 Dec 2026).
-  // Browsers get intent://, which falls back to the web listing. TikTok's own browser ignores intent:// (26 Nov to
-  // 10 Dec: 850 people tapped such a button there, 3 left within 5 seconds), so other apps get market://, and when
-  // that fails too the page shows the way out that did work: the ⋯ menu, then "Open in browser".
-  var MARKET = "market://details?id=com.captain.football&referrer=" + referrer;
-  var INTENT = "intent://details?id=com.captain.football&referrer=" + referrer + "#Intent;scheme=market;package=com.android.vending;S.browser_fallback_url=" + encodeURIComponent(PLAY) + ";end";
-  install.href = !android ? PLAY : inApp ? MARKET : INTENT;
+  // TikTok's own browser opens no other app: it ignores intent:// (26 Nov to 10 Dec: 850 people tapped such a button,
+  // 3 left within 5 seconds) and answers market:// with "Action can't be completed" (the owner's phone, 12 Dec 2026).
+  // So TikTok visitors get no button, only the way out that works: the ⋯ menu, then "Open in browser".
+  var STORE = "intent://details?id=com.captain.football&referrer=" + referrer + "#Intent;scheme=market;package=com.android.vending;";
+  install.href = !android ? PLAY : inApp ? STORE + "end" : STORE + "S.browser_fallback_url=" + encodeURIComponent(PLAY) + ";end";
 
-  // "Open in browser" takes this address along, so the visit keeps its id and source in Chrome.
-  if (inApp) try { history.replaceState(null, "", "?src=" + encodeURIComponent(src) + "&v=" + visit); } catch (e) {}
+  // "Open in browser" takes this address along: the visit keeps its id and source, and go=1 opens the store at once there.
+  var here = "?src=" + encodeURIComponent(src) + "&v=" + visit;
+  if (inApp && android) try { history.replaceState(null, "", here + "&go=1"); } catch (e) {}
+  if (!inApp && android && params.get("go") === "1") {
+    // once only, so Back from the store lands on the button. If the browser refuses, the button is there.
+    try { history.replaceState(null, "", here); } catch (e) {}
+    // after the page has loaded: leaving earlier stops the load, and the page stays half drawn behind the store
+    window.addEventListener("load", function () {
+      setTimeout(function () { count("tap_install"); location.href = STORE + "end"; }, 50);
+    });
+  }
 
   // If the button left us on this page, it was blocked. tap_install without show_browser means the store opened.
   var wayOut = document.getElementById("way-out");
+  var tiktok = android && openedIn === "tiktok";
+  if (tiktok) {
+    document.body.classList.add("tiktok");
+    document.getElementById("way-out-title").textContent = "حتى ينزل التطبيق:";
+    wayOut.hidden = false;
+    count("show_browser");
+  }
   install.addEventListener("click", function () {
     count("tap_install");
     setTimeout(function () {
@@ -161,32 +176,6 @@
       box.classList.remove("flash"); void box.offsetWidth; box.classList.add("flash");
       if (inApp) window.scrollTo(0, 0);
     }, 1500);
-  });
-
-  // Five taps on the icon show every way into the store as its own button, to test one app's browser on a real phone.
-  var iconTaps = 0;
-  document.getElementById("app-icon").addEventListener("click", function () {
-    if (++iconTaps !== 5) return;
-    var box = document.getElementById("tests");
-    [["1", MARKET], ["2", INTENT],
-     ["3", "intent://play.google.com/store/apps/details?id=com.captain.football#Intent;scheme=https;package=com.android.vending;end"],
-     ["4", "intent://details?id=com.captain.football#Intent;scheme=market;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end"],
-     ["5", "https://play.google.com/d?id=com.captain.football"],
-     ["6", MARKET, "window"], ["7", MARKET, "frame"]].forEach(function (way) {
-      var a = document.createElement("a");
-      a.textContent = "تجربة " + way[0];
-      a.href = way[1];
-      if (way[2]) a.addEventListener("click", function (event) {
-        event.preventDefault();
-        if (way[2] === "window") return void window.open(way[1], "_blank");
-        var frame = document.createElement("iframe");
-        frame.style.display = "none"; frame.src = way[1];
-        document.body.appendChild(frame);
-      });
-      box.appendChild(a);
-    });
-    box.hidden = false;
-    box.scrollIntoView();
   });
   again.addEventListener("click", function () { count("tap_install_again"); });
 
