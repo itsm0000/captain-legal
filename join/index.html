@@ -3,170 +3,87 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>جرّب كابتن · CAPTAIN test</title>
-<meta name="description" content="النسخة التجريبية من كابتن مفتوحة على أندرويد. أربع خطوات وتدخل.">
+<title>نزّل كابتن · CAPTAIN</title>
+<meta name="description" content="كابتن على Google Play: احجز ملعب كرة القدم القريب منك خلال دقائق، وادفع نقداً في الملعب.">
+<meta property="og:title" content="كابتن - حجز ملاعب كرة القدم">
+<meta property="og:description" content="احجز ملعب كرة القدم القريب منك خلال دقائق، وادفع نقداً في الملعب. نزّله من Google Play.">
+<meta property="og:image" content="https://itsm0000.github.io/captain-legal/join/icon.png">
 <style>
-  :root { --ink: #1F133B; --muted: #4B4566; --line: #E6E1F0; --gold: #8A6508; --gold-ink: #1F133B; --gold-bg: #F2C94C; --bg: #F7F5FB; --card: #FFFFFF; --soft: #EFEBF7; --blue: #0B57D0; }
+  :root { --ink: #1F133B; --muted: #4B4566; --line: #E6E1F0; --gold: #8A6508; --gold-ink: #1F133B; --gold-bg: #F2C94C; --bg: #F7F5FB; --card: #FFFFFF; --soft: #EFEBF7; }
   @media (prefers-color-scheme: dark) { :root { --ink: #F5F1FF; --muted: #B9B1D3; --line: #3A2D60; --gold: #F2C94C; --bg: #1F133B; --card: #281A4A; --soft: #33245A; } }
   * { box-sizing: border-box; }
   html, body { margin: 0; }
   body { background: var(--bg); color: var(--ink); font: 17px/1.7 "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif; }
   main { max-width: 480px; margin: 0 auto; padding: 20px 16px 48px; min-height: 100svh; display: flex; flex-direction: column; }
   .brand { color: var(--muted); font-size: 15px; text-align: center; margin: 0; }
-  .progress { display: flex; gap: 8px; justify-content: center; margin: 14px 0 6px; }
-  .progress span { width: 40px; height: 6px; border-radius: 3px; background: var(--line); }
-  .progress span.on { background: var(--gold-bg); }
-  .count { text-align: center; color: var(--muted); font-size: 14px; margin: 0; }
   section { display: none; flex: 1; flex-direction: column; text-align: center; padding-top: 18px; }
   section.show { display: flex; }
   h1 { font-size: 26px; line-height: 1.4; margin: 0; }
   .lead { color: var(--muted); margin: 10px 0 0; }
   .lead b { color: var(--ink); }
-  .pic { margin: 22px auto 0; width: 100%; max-width: 340px; border-radius: 18px; border: 1px solid var(--line); background: var(--card); overflow: hidden; }
-  .pic img { display: block; width: 100%; height: auto; }
   .go { display: block; width: 100%; margin: 26px 0 0; padding: 18px 20px; border: 0; border-radius: 16px; background: var(--gold-bg); color: var(--gold-ink); font: inherit; font-size: 20px; font-weight: 700; text-decoration: none; text-align: center; box-shadow: 0 6px 18px rgba(184, 134, 11, .35); cursor: pointer; }
+  .go.quiet { background: var(--soft); box-shadow: none; color: var(--ink); font-size: 17px; margin-top: 12px; }
   .after { color: var(--muted); font-size: 15px; margin: 12px 0 0; }
-  details { margin-top: 22px; text-align: start; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; color: var(--muted); font-size: 15px; }
-  details summary { cursor: pointer; color: var(--ink); font-weight: 600; }
-  details p { margin: 8px 0 0; }
+  .points { list-style: none; margin: 22px 0 0; padding: 14px 16px; text-align: start; background: var(--card); border: 1px solid var(--line); border-radius: 14px; color: var(--muted); font-size: 16px; }
+  .points li + li { margin-top: 6px; }
+  .points b { color: var(--ink); }
+  .help { margin-top: 18px; text-align: start; background: var(--card); border: 2px solid var(--gold-bg); border-radius: 14px; padding: 12px 16px; color: var(--muted); font-size: 15px; }
+  .help p { margin: 0; }
+  .help p + p { margin-top: 8px; }
+  .help b { color: var(--ink); }
+  .help.flash { animation: flash .9s ease-in-out 2; }
+  @keyframes flash { 50% { box-shadow: 0 0 0 6px var(--gold-bg); } }
+  @media (prefers-reduced-motion: reduce) { .help.flash { animation: none; } }
   .back { margin-top: auto; padding-top: 24px; background: none; border: 0; color: var(--muted); font: inherit; font-size: 15px; text-decoration: underline; cursor: pointer; }
   a { color: var(--gold); }
   [lang="en"] { direction: ltr; unicode-bidi: isolate; white-space: nowrap; }
   .app-icon { display: block; margin: 8px auto 18px; border-radius: 22px; box-shadow: 0 8px 24px rgba(0, 0, 0, .25); }
-  .done-mark { margin: 26px auto 0; width: 84px; height: 84px; border-radius: 50%; background: var(--gold-bg); display: grid; place-items: center; }
-  .note { margin-top: 22px; text-align: start; color: var(--muted); font-size: 15px; }
-  .note p { margin: 0; }
-  .note p + p { margin-top: 8px; }
-  .note b { color: var(--ink); }
-  .must { margin: 10px auto 0; padding: 8px 14px; border-radius: 12px; background: #FDECEC; color: #B42318; font-size: 15px; font-weight: 700; }
-  .note-box, .warn-box { margin-top: 18px; text-align: start; border-radius: 14px; padding: 12px 16px; font-size: 15px; }
-  .note-box { background: var(--card); border: 2px solid var(--gold-bg); color: var(--muted); }
-  .warn-box { background: #FDECEC; border: 2px solid #F4B4B4; color: #6B1D1D; }
-  .note-box p, .warn-box p { margin: 0; }
-  .note-box p + p, .warn-box p + p { margin-top: 8px; }
-  .note-box b { color: var(--ink); }
-  .warn-box b { color: #B42318; }
-  .back-strong { margin-top: 10px; padding: 10px 16px; border: 0; border-radius: 12px; background: #B42318; color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
-  .point-up { display: flex; justify-content: space-between; margin: -12px -4px 0; color: var(--gold); font-size: 34px; font-weight: 700; line-height: 1; }
-  .point-up span { animation: nudge 1.1s ease-in-out infinite; }
-  @keyframes nudge { 50% { transform: translateY(-8px); } }
-  @media (prefers-reduced-motion: reduce) { .point-up span { animation: none; } }
-  .steps { margin: 20px 0 0; padding: 14px 18px 14px 14px; padding-inline-start: 34px; text-align: start; background: var(--card); border: 2px solid var(--gold-bg); border-radius: 14px; font-size: 18px; }
-  .steps { list-style-type: arabic-indic; }
-  .steps li + li { margin-top: 8px; }
-  .steps.flash { animation: flash .9s ease-in-out 2; }
-  @keyframes flash { 50% { box-shadow: 0 0 0 6px var(--gold-bg); } }
-  .key { display: inline-block; min-width: 1.8em; padding: 0 6px; border-radius: 8px; background: var(--soft); font-weight: 700; text-align: center; }
-  #open-chrome { margin-top: 18px; font-size: 18px; }
-  .back-hint { margin: 14px 0 0; padding: 10px 14px; border-radius: 12px; background: var(--soft); color: var(--ink); font-size: 16px; }
-  .copy { margin-top: 12px; padding: 14px 16px; border: 2px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
-  .link-box { margin-top: 10px; width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); font: 14px/1.4 monospace; direction: ltr; }
-  @media (prefers-color-scheme: dark) { .must, .warn-box { background: #3A1A1F; color: #FFD7D7; } .warn-box { border-color: #7A2E36; } .warn-box b { color: #FF9C9C; } }
+  .search-words { display: inline-block; padding: 2px 10px; border-radius: 8px; background: var(--soft); color: var(--ink); font-weight: 700; }
 </style>
 </head>
 <body>
 <main>
-  <p class="brand">كابتن · النسخة التجريبية على أندرويد</p>
-  <div class="progress" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
-  <p class="count" id="count"></p>
+  <p class="brand">كابتن · حجز ملاعب كرة القدم</p>
 
-  <!-- shown instead of the steps inside Facebook, Instagram, TikTok and other apps' own browsers, where Google often refuses sign-in -->
-  <!-- TikTok's own browser on Android ignores the Chrome button (26 Nov: visitors tapped it up to 9 times),
-       so its ⋯ menu is the main way out here, the button is a try, and copying the link is the last resort -->
-  <section data-step="browser">
-    <div class="point-up" aria-hidden="true"><span>↑</span><span>↑</span></div>
-    <h1>افتحها بـ Chrome أول</h1>
-    <p class="lead">انت فاتحها من داخل تطبيق (تيك توك، فيسبوك، إنستغرام). جوجل ما يخلّيك تسجّل دخول هنا.</p>
-    <ol class="steps" id="menu-steps">
-      <li>اضغط <b>النقاط الثلاث</b> <span class="key">⋯</span> فوگ بزاوية الشاشة</li>
-      <li>اختار <b>«فتح في المتصفح»</b> أو «<span lang="en">Open in browser</span>»</li>
-    </ol>
-    <a class="go" id="open-chrome" href="https://itsm0000.github.io/captain-legal/join/">أو جرّب هذا الزر</a>
-    <p class="after" id="chrome-failed" hidden><b>الزر ما فتح Chrome؟</b> عادي، تيك توك يمنعه أحياناً. استعمل النقاط الثلاث فوگ ↑ أو انسخ الرابط.</p>
-    <button class="copy" type="button" id="copy-link">انسخ الرابط وافتحه بـ Chrome</button>
-    <p class="after" id="copied" hidden>انتسخ ✓ افتح Chrome، اضغط على شريط العنوان فوگ، والصق.</p>
-    <input class="link-box" id="link-box" readonly hidden aria-label="رابط صفحة التجربة">
-    <button class="back" type="button" data-goto="resume">أكمل هنا على كل حال</button>
+  <!-- The closed test ended on 12 December 2026: CAPTAIN is public on Google Play (Iraq), so this page,
+       still the address behind the bios and the older posts, is now one button to the store. -->
+  <section data-step="store">
+    <img class="app-icon" src="icon.png" width="96" height="96" alt="أيقونة كابتن">
+    <h1>كابتن صار على <span lang="en">Google Play</span></h1>
+    <p class="lead">احجز ملعب كرة القدم القريب منك خلال دقائق، وادفع نقداً في الملعب.</p>
+    <a class="go" id="install" href="https://play.google.com/store/apps/details?id=com.captain.football">نزّل من <span lang="en">Google Play</span></a>
+    <p class="after">مجاني للاعبين، وما يحتاج مجموعة ولا خطوات: اضغط <b>«تثبيت»</b> وبس.</p>
+    <ul class="points">
+      <li><b>للاعبين:</b> شوف الملاعب القريبة والمواعيد الفارغة، واحجز موعدك.</li>
+      <li><b>لصاحب الملعب:</b> ضيف ملعبك من التطبيق، وخلّي الحجوزات توصلك مرتّبة.</li>
+    </ul>
+    <div class="help" id="store-help" hidden>
+      <p><b>الزر ما فتح المتجر؟</b> عادي، بعض التطبيقات تمنعه.</p>
+      <p>افتح <span lang="en">Google Play</span> بتلفونك واكتب بالبحث: <span class="search-words">كابتن حجز ملاعب</span></p>
+      <a class="go quiet" id="install-again" href="https://play.google.com/store/apps/details?id=com.captain.football">أو افتح صفحة المتجر من هنا</a>
+    </div>
   </section>
 
   <section data-step="iphone">
-    <h1>التجربة الحين على أندرويد بس</h1>
-    <p class="lead">الآيفون بعده. تابعنا على حساباتنا وراح نبلغك أول ما يفتح.</p>
-    <button class="back" type="button" data-goto="resume">عندي أندرويد، كمّل</button>
-  </section>
-
-  <section data-step="1">
-    <h1>انضم لمجموعة المجرّبين</h1>
-    <p class="must">أهم خطوة، لا تتخطاها. بدونها جوجل يگولك التطبيق مو متاح.</p>
-    <p class="lead">بنفس حساب Gmail اللي بـ Google Play. اضغط الزر الصغير <b>«الانضمام إلى المجموعة»</b> (أو <b>«<span lang="en">Join group</span>»</b>) اللي يم <b>CAPTAIN app testers</b> فوگ.</p>
-    <div class="pic"><img src="group-join.jpg" width="600" height="570" alt="صفحة مجموعة المجرّبين بجوجل: زر «الانضمام إلى المجموعة» فوگ يسار"></div>
-    <div class="note-box">
-      <p>تطلعلك صفحة المجموعة ومنشور <b>«شلون تنزّل كابتن»</b>. اضغط زر الانضمام اللي فوگ، مو المنشور.</p>
-      <p>بعد ما تنضم تطلعلك رسالة الترحيب <b>«أهلاً بيك بمجرّبين كابتن»</b>، يعني انضميت.</p>
-    </div>
-    <a class="go" data-next="2" href="https://groups.google.com/g/captainapp-testers">افتح المجموعة</a>
-    <p class="back-hint">بعد ما تنضم، اضغط <b>زر الرجوع</b> بتلفونك <span class="key">◀</span> وتطلعلك الخطوة الثانية.</p>
-    <p class="after">محد يشوف بريدك غيرنا.</p>
-  </section>
-
-  <section data-step="2">
-    <h1>فعّل التجربة</h1>
-    <p class="lead">اضغط الزر الأزرق <b>«<span lang="en">Become a tester</span>»</b> أو <b>«أصبح مختبِرًا»</b> بآخر الصفحة، وبعدها ارجع هنا.</p>
-    <div class="pic"><img src="become-tester.jpg" width="600" height="428" alt="صفحة Google Play للتجربة، والزر الأزرق Become a tester بآخرها"></div>
-    <a class="go" data-next="3" href="https://play.google.com/apps/testing/com.captain.football">افتح صفحة التجربة</a>
-    <p class="back-hint">بعد ما تضغطه، اضغط <b>زر الرجوع</b> بتلفونك <span class="key">◀</span> وتطلعلك خطوة التنزيل.</p>
-    <div class="warn-box">
-      <p><b>طلعتلك «<span lang="en">App not available</span>»؟</b></p>
-      <p>يعني حسابك مو بالمجموعة. ارجع للخطوة الأولى واضغط «الانضمام إلى المجموعة»، أو بدّل لنفس الحساب اللي انضميت بيه (صورة حسابك فوگ ← تبديل الحساب).</p>
-      <button class="back-strong" type="button" data-goto="1">رجوع للخطوة الأولى</button>
-    </div>
-  </section>
-
-  <section data-step="3">
     <img class="app-icon" src="icon.png" width="96" height="96" alt="أيقونة كابتن">
-    <h1>نزّل كابتن</h1>
-    <p class="lead">الزر يفتح متجر Google Play على صفحة كابتن. اضغط <b>«تثبيت»</b>.</p>
-    <a class="go" id="install" data-next="4" href="https://play.google.com/store/apps/details?id=com.captain.football">نزّل من Google Play</a>
-    <p class="after">بعد التثبيت ارجع لهنا للخطوة الأخيرة.</p>
-    <details>
-      <summary>المتجر يگول «لم يتم العثور على العنصر» أو التطبيق مو متاح</summary>
-      <p>إذا هسه ضغطت «<span lang="en">Become a tester</span>»: جوجل ياخذ كم دقيقة حتى يفعّل التجربة لحسابك. انتظر شوية واضغط الزر مرة ثانية.</p>
-      <p>إذا بقت: يعني ما انضميت للمجموعة، أو Google Play فاتح بحساب ثاني. ارجع للخطوة الأولى بنفس الحساب.</p>
-    </details>
-    <button class="back" type="button" data-goto="2">رجوع للخطوة الثانية</button>
-  </section>
-
-  <section data-step="4">
-    <div class="done-mark" aria-hidden="true">
-      <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#1F133B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
-    </div>
-    <h1 style="margin-top:18px">افتح كابتن وادخل</h1>
-    <p class="lead">اضغط <b>«الدخول بحساب Google»</b> بنفس الحساب. لا رمز ولا كلمة مرور، ورقمك ينطلب بس من تحجز أول مرة.</p>
-    <div class="note">
-      <p><b>خلّيه بهاتفك ١٤ يوم.</b> جوجل ما يخلّي تطبيق جديد ينزل للكل إلا إذا جرّبوه ناس ١٤ يوم ورا بعض. افتحه كم مرة: شوف الملاعب، سوّي فريقك، جرّب حجز.</p>
-      <p><b>لقيت مشكلة؟</b> راسلنا على أي حساب من حساباتنا، أو على <a href="mailto:captainappofficial@gmail.com">captainappofficial@gmail.com</a>، ويا صورة للشاشة إذا تگدر.</p>
-    </div>
-    <a class="go" id="install-again" href="https://play.google.com/store/apps/details?id=com.captain.football" style="background:var(--soft);box-shadow:none;color:var(--ink);font-size:17px">ما نزل؟ افتح Google Play مرة ثانية</a>
-    <button class="back" type="button" data-goto="1">ابدأ من الأول</button>
+    <h1>كابتن هسه على أندرويد بس</h1>
+    <p class="lead">نسخة الآيفون بعدها ما نزلت. تابعنا على حساباتنا وراح نبلغك أول ما تنزل.</p>
+    <button class="back" type="button" id="have-android">عندي أندرويد، كمّل</button>
   </section>
 </main>
 <script>
 (function () {
-  var KEY = "captain-join-step";
   var ua = navigator.userAgent || "";
   var android = /Android/i.test(ua);
   var iphone = /iPhone|iPad|iPod/i.test(ua);
   // apps' own browsers: Facebook, Messenger, Instagram, TikTok, Snapchat, X, LINE, and Android WebViews ("; wv)")
   var inApp = /FBAN|FBAV|FB_IAB|FBIOS|Instagram|musical_ly|TikTok|Bytedance|Snapchat|Twitter|Line\/|; wv\)/i.test(ua);
-  var PLAY = "https://play.google.com/store/apps/details?id=com.captain.football";
-
-  function read() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
-  function save(v) { try { localStorage.setItem(KEY, v); } catch (e) {} }
 
   // The visit counter (supabase/migrations/20261126000000_join_page_counter.sql): a random visit id,
   // the link's ?src= tag, which app's browser this is, the phone kind and the event. Nothing else.
   // The address and key are public by design (docs/shop/config.js); scripts/legal-site.mjs swaps them
-  // for captain-test with --backend test.
+  // for captain-test with --backend test. The store screen keeps the old step's event names
+  // (show_3, tap_install, tap_install_again), so private.join_funnel reads the same before and after.
   var COUNTER = { url: "https://nzkbhyhmsscvvqhqdsdg.supabase.co", key: "sb_publishable_GmAUAD5k5AD3gExaKqfW-Q_PNRVX2kF" };
   var params = new URLSearchParams(location.search);
   function keep(name, fromLink, pattern, make) {
@@ -192,103 +109,42 @@
       }).catch(function () {});
     } catch (e) {}
   }
-  var TAPS = { "open-chrome": "tap_chrome", install: "tap_install", "install-again": "tap_install_again" };
 
-  if (android) {
-    // opens the Play Store app itself; the browser falls back to the web page if the store is missing
-    var market = "intent://details?id=com.captain.football#Intent;scheme=market;package=com.android.vending;S.browser_fallback_url=" + encodeURIComponent(PLAY) + ";end";
-    document.getElementById("install").href = market;
-    document.getElementById("install-again").href = market;
-    // Chrome gets this visit's id and source, so the counter sees one visit, not two
-    var carry = "?src=" + encodeURIComponent(src) + "&v=" + visit;
-    document.getElementById("open-chrome").href = "intent://itsm0000.github.io/captain-legal/join/" + carry + "#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" + encodeURIComponent(location.origin + location.pathname + carry) + ";end";
-  }
+  // Google Play reads the source from the link's referrer, so Play Console names the same source as our counter.
+  var referrer = encodeURIComponent("utm_source=" + src + "&utm_medium=join");
+  var PLAY = "https://play.google.com/store/apps/details?id=com.captain.football&referrer=" + referrer;
+  var install = document.getElementById("install");
+  var again = document.getElementById("install-again");
+  var help = document.getElementById("store-help");
+  again.href = PLAY;
+  // Android: the button opens the Play Store app itself; the browser falls back to the web page if the store is missing.
+  install.href = android
+    ? "intent://details?id=com.captain.football&referrer=" + referrer + "#Intent;scheme=market;package=com.android.vending;S.browser_fallback_url=" + encodeURIComponent(PLAY) + ";end"
+    : PLAY;
 
-  // the same page for Chrome, carrying this visit's id and source
-  var plainLink = "https://itsm0000.github.io/captain-legal/join/?src=" + encodeURIComponent(src) + "&v=" + visit;
-
-  // if the Chrome button left us on this page, the app's browser blocked it: point at the menu and the copy button
-  document.getElementById("open-chrome").addEventListener("click", function () {
+  // If the button left us on this page, the app's browser blocked it: show the search words and the plain link.
+  install.addEventListener("click", function () {
+    count("tap_install");
     setTimeout(function () {
-      if (document.visibilityState !== "visible" || !document.querySelector('[data-step="browser"]').classList.contains("show")) return;
-      document.getElementById("chrome-failed").hidden = false;
-      var steps = document.getElementById("menu-steps");
-      steps.classList.remove("flash"); void steps.offsetWidth; steps.classList.add("flash");
-      window.scrollTo(0, 0);
+      if (document.visibilityState !== "visible") return;
+      help.hidden = false;
+      help.classList.remove("flash"); void help.offsetWidth; help.classList.add("flash");
     }, 1500);
   });
-
-  document.getElementById("copy-link").addEventListener("click", function () {
-    function done() { document.getElementById("copied").hidden = false; }
-    function manual() {
-      var box = document.getElementById("link-box");
-      box.value = plainLink; box.hidden = false; box.focus(); box.select();
-      try { if (document.execCommand("copy")) return done(); } catch (e) {}
-      document.getElementById("copied").textContent = "انسخ الرابط من المربع، وبعدين افتح Chrome والصقه.";
-      done();
-    }
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(plainLink).then(done, manual);
-    } catch (e) {}
-    manual();
-  });
+  again.addEventListener("click", function () { count("tap_install_again"); });
 
   var shown = null;
-  function show(step) {
-    if (String(step) !== shown) count("show_" + step);
-    shown = String(step);
+  function show(step, event) {
+    if (step !== shown) count(event);
+    shown = step;
     var sections = document.querySelectorAll("section");
-    for (var i = 0; i < sections.length; i++) sections[i].classList.toggle("show", sections[i].getAttribute("data-step") === shown);
-    var n = Number(shown) || 0;
-    var bars = document.querySelectorAll(".progress span");
-    for (var j = 0; j < bars.length; j++) bars[j].classList.toggle("on", j < n);
-    document.getElementById("count").textContent = n ? "الخطوة " + "١٢٣٤".charAt(n - 1) + " من ٤" : "";
+    for (var i = 0; i < sections.length; i++) sections[i].classList.toggle("show", sections[i].getAttribute("data-step") === step);
     window.scrollTo(0, 0);
   }
-
-  function stored() {
-    var s = read();
-    return s === "2" || s === "3" || s === "4" ? s : "1";
-  }
-
-  // "carry on anyway" from the Chrome or iPhone screen is remembered for this visit
-  function forced() { try { return sessionStorage.getItem("captain-join-forced") === "1"; } catch (e) { return false; } }
-
-  function start() {
-    if (!forced() && inApp && !iphone) return show("browser");
-    if (!forced() && iphone) return show("iphone");
-    show(stored());
-  }
-
-  // a step's button saves the next step before leaving; coming back to this tab shows it
-  var leftFor = null;
-  document.addEventListener("click", function (e) {
-    var link = e.target.closest ? e.target.closest("a") : null;
-    if (link) {
-      var href = link.getAttribute("href") || "";
-      var tap = TAPS[link.id] || (/groups\.google/.test(href) ? "tap_group" : /apps\/testing/.test(href) ? "tap_optin" : null);
-      if (tap) count(tap);
-    }
-    var go = e.target.closest ? e.target.closest("[data-next]") : null;
-    if (go) { leftFor = go.getAttribute("data-next"); save(leftFor); return; }
-    var back = e.target.closest ? e.target.closest("[data-goto]") : null;
-    if (back) {
-      var to = back.getAttribute("data-goto");
-      if (to === "resume") { count("tap_resume"); try { sessionStorage.setItem("captain-join-forced", "1"); } catch (err) {} to = stored(); }
-      save(to);
-      show(to);
-    }
-  });
-  function cameBack() {
-    if (document.visibilityState === "visible" && leftFor && leftFor !== shown) { show(leftFor); leftFor = null; }
-  }
-  document.addEventListener("visibilitychange", cameBack);
-  window.addEventListener("focus", cameBack);
-  // back from a page opened in this same tab: the browser may restore this page as it was
-  window.addEventListener("pageshow", function (e) { if (e.persisted) { var s = stored(); if (s !== shown && shown !== "browser" && shown !== "iphone") show(s); } });
+  document.getElementById("have-android").addEventListener("click", function () { count("tap_resume"); show("store", "show_3"); });
 
   count("view");
-  start();
+  if (iphone) show("iphone", "show_iphone"); else show("store", "show_3");
 })();
 </script>
 </body>
