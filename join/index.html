@@ -145,12 +145,13 @@
   var STORE = "intent://details?id=com.captain.football&referrer=" + referrer + "#Intent;scheme=market;package=com.android.vending;";
   install.href = !android ? PLAY : inApp ? STORE + "end" : STORE + "S.browser_fallback_url=" + encodeURIComponent(PLAY) + ";end";
 
-  // "Open in browser" takes this address along: the visit keeps its id and source, and go=1 opens the store at once there.
-  var here = "?src=" + encodeURIComponent(src) + "&v=" + visit;
-  if (inApp && android) try { history.replaceState(null, "", here + "&go=1"); } catch (e) {}
-  if (!inApp && android && params.get("go") === "1") {
-    // once only, so Back from the store lands on the button. If the browser refuses, the button is there.
-    try { history.replaceState(null, "", here); } catch (e) {}
+  // In a browser of its own the page opens the store by itself, so the way out of TikTok needs no tap here. It cannot
+  // depend on a mark in the address: TikTok's "Open in browser" hands over the link as it was tapped, without anything
+  // this page added to it (the owner's visit, 12 Dec 2026). Once per tab, so Back from the store lands on the button,
+  // and if the browser refuses, the button is there.
+  var opened = false;
+  try { opened = sessionStorage.getItem("captain-store-opened") === "1"; sessionStorage.setItem("captain-store-opened", "1"); } catch (e) {}
+  if (!inApp && android && !opened) {
     // after the page has loaded: leaving earlier stops the load, and the page stays half drawn behind the store
     window.addEventListener("load", function () {
       setTimeout(function () { count("tap_install"); location.href = STORE + "end"; }, 50);
