@@ -31,9 +31,18 @@
   .help p { margin: 0; }
   .help p + p { margin-top: 8px; }
   .help b { color: var(--ink); }
-  .help.flash { animation: flash .9s ease-in-out 2; }
+  .help.flash, .way-out.flash { animation: flash .9s ease-in-out 2; }
   @keyframes flash { 50% { box-shadow: 0 0 0 6px var(--gold-bg); } }
-  @media (prefers-reduced-motion: reduce) { .help.flash { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .help.flash, .way-out.flash { animation: none; } }
+  .way-out { margin-top: 18px; padding: 14px 16px; text-align: start; background: var(--card); border: 2px solid var(--gold-bg); border-radius: 14px; }
+  .way-out .arrows { display: flex; justify-content: space-between; color: var(--gold); font-size: 34px; font-weight: 700; line-height: 1; }
+  .way-out h2 { margin: 6px 0 0; font-size: 20px; text-align: center; }
+  .way-out ol { margin: 10px 0 0; padding-inline-start: 26px; list-style-type: arabic-indic; font-size: 18px; }
+  .way-out li + li { margin-top: 6px; }
+  .way-out p { margin: 10px 0 0; color: var(--muted); font-size: 15px; }
+  .key { display: inline-block; min-width: 1.8em; padding: 0 6px; border-radius: 8px; background: var(--soft); font-weight: 700; text-align: center; }
+  .tests { margin-top: 18px; text-align: start; }
+  .tests a { display: block; margin-top: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); text-decoration: none; }
   .back { margin-top: auto; padding-top: 24px; background: none; border: 0; color: var(--muted); font: inherit; font-size: 15px; text-decoration: underline; cursor: pointer; }
   a { color: var(--gold); }
   [lang="en"] { direction: ltr; unicode-bidi: isolate; white-space: nowrap; }
@@ -48,7 +57,17 @@
   <!-- The closed test ended on 12 December 2026: CAPTAIN is public on Google Play (Iraq), so this page,
        still the address behind the bios and the older posts, is now one button to the store. -->
   <section data-step="store">
-    <img class="app-icon" src="icon.png" width="96" height="96" alt="أيقونة كابتن">
+    <!-- inside another app's browser, shown when the button could not open the store -->
+    <div class="way-out" id="way-out" hidden>
+      <div class="arrows" aria-hidden="true"><span>↑</span><span>↑</span></div>
+      <h2>الزر ما فتح المتجر؟ سوّي هاي:</h2>
+      <ol>
+        <li>اضغط النقاط الثلاث <span class="key">⋯</span> فوگ</li>
+        <li>اختار <b>«فتح في المتصفح»</b> أو «<span lang="en">Open in browser</span>»</li>
+      </ol>
+      <p>وبعدها اضغط الزر الذهبي مرة ثانية ويفتحلك المتجر مباشرة، بدون تسجيل دخول.</p>
+    </div>
+    <img class="app-icon" id="app-icon" src="icon.png" width="96" height="96" alt="أيقونة كابتن">
     <h1>كابتن صار على <span lang="en">Google Play</span></h1>
     <p class="lead">احجز ملعب كرة القدم القريب منك خلال دقائق، وادفع نقداً في الملعب.</p>
     <a class="go" id="install" href="https://play.google.com/store/apps/details?id=com.captain.football">نزّل من <span lang="en">Google Play</span></a>
@@ -62,6 +81,7 @@
       <p>افتح <span lang="en">Google Play</span> بتلفونك واكتب بالبحث: <span class="search-words">كابتن حجز ملاعب</span></p>
       <a class="go quiet" id="install-again" href="https://play.google.com/store/apps/details?id=com.captain.football">أو افتح صفحة المتجر من هنا</a>
     </div>
+    <div class="tests" id="tests" hidden></div>
   </section>
 
   <section data-step="iphone">
@@ -117,19 +137,56 @@
   var again = document.getElementById("install-again");
   var help = document.getElementById("store-help");
   again.href = PLAY;
-  // Android: the button opens the Play Store app itself; the browser falls back to the web page if the store is missing.
-  install.href = android
-    ? "intent://details?id=com.captain.football&referrer=" + referrer + "#Intent;scheme=market;package=com.android.vending;S.browser_fallback_url=" + encodeURIComponent(PLAY) + ";end"
-    : PLAY;
+  // Android: the button must open the Play Store app itself. On Google's web listing people are signed out inside
+  // TikTok, and «Install» answers "Please sign in" (the owner's phone, 12 Dec 2026).
+  // Browsers get intent://, which falls back to the web listing. TikTok's own browser ignores intent:// (26 Nov to
+  // 10 Dec: 850 people tapped such a button there, 3 left within 5 seconds), so other apps get market://, and when
+  // that fails too the page shows the way out that did work: the ⋯ menu, then "Open in browser".
+  var MARKET = "market://details?id=com.captain.football&referrer=" + referrer;
+  var INTENT = "intent://details?id=com.captain.football&referrer=" + referrer + "#Intent;scheme=market;package=com.android.vending;S.browser_fallback_url=" + encodeURIComponent(PLAY) + ";end";
+  install.href = !android ? PLAY : inApp ? MARKET : INTENT;
 
-  // If the button left us on this page, the app's browser blocked it: show the search words and the plain link.
+  // "Open in browser" takes this address along, so the visit keeps its id and source in Chrome.
+  if (inApp) try { history.replaceState(null, "", "?src=" + encodeURIComponent(src) + "&v=" + visit); } catch (e) {}
+
+  // If the button left us on this page, it was blocked. tap_install without show_browser means the store opened.
+  var wayOut = document.getElementById("way-out");
   install.addEventListener("click", function () {
     count("tap_install");
     setTimeout(function () {
       if (document.visibilityState !== "visible") return;
-      help.hidden = false;
-      help.classList.remove("flash"); void help.offsetWidth; help.classList.add("flash");
+      var box = inApp ? wayOut : help;
+      if (inApp) count("show_browser");
+      box.hidden = false;
+      box.classList.remove("flash"); void box.offsetWidth; box.classList.add("flash");
+      if (inApp) window.scrollTo(0, 0);
     }, 1500);
+  });
+
+  // Five taps on the icon show every way into the store as its own button, to test one app's browser on a real phone.
+  var iconTaps = 0;
+  document.getElementById("app-icon").addEventListener("click", function () {
+    if (++iconTaps !== 5) return;
+    var box = document.getElementById("tests");
+    [["1", MARKET], ["2", INTENT],
+     ["3", "intent://play.google.com/store/apps/details?id=com.captain.football#Intent;scheme=https;package=com.android.vending;end"],
+     ["4", "intent://details?id=com.captain.football#Intent;scheme=market;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end"],
+     ["5", "https://play.google.com/d?id=com.captain.football"],
+     ["6", MARKET, "window"], ["7", MARKET, "frame"]].forEach(function (way) {
+      var a = document.createElement("a");
+      a.textContent = "تجربة " + way[0];
+      a.href = way[1];
+      if (way[2]) a.addEventListener("click", function (event) {
+        event.preventDefault();
+        if (way[2] === "window") return void window.open(way[1], "_blank");
+        var frame = document.createElement("iframe");
+        frame.style.display = "none"; frame.src = way[1];
+        document.body.appendChild(frame);
+      });
+      box.appendChild(a);
+    });
+    box.hidden = false;
+    box.scrollIntoView();
   });
   again.addEventListener("click", function () { count("tap_install_again"); });
 
