@@ -761,7 +761,7 @@ function renderVenue() {
   if (box.hidden) return;
   box.append(
     h("h2", {}, icon("wallet"), "رصيد ملاعبك"),
-    h("p", { class: "sub" }, "رسوم الحجوزات التي تمت عبر التطبيق ولُعبت، بعد أشهرك المجانية. الكشف بالتفصيل في لوحة ملعبك في التطبيق."),
+    h("p", { class: "sub" }, "رسوم الحجوزات التي تمت عبر التطبيق ولُعبت، بعد حجوزاتك المجانية. الكشف بالتفصيل في لوحة ملعبك في التطبيق."),
     h("p", { class: "due" }, L.formatIQD(due)),
   );
   if (due > 0) box.append(buyButton({ kind: "venue_balance", subject: "balance", name: "رصيد رسوم الحجوزات", price: due, cosmetic: false, verb: "ادفع الرصيد" }, null));
