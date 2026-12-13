@@ -5,7 +5,7 @@
  * does (supabase/migrations/20261101070000_payments.sql and the two after it). This file only words
  * what the server answers, and hides what the server would refuse anyway, with the reason.
  *
- * docs/release/ROUND_2_12.md §4 and §13.
+ * docs/release/ROUND_2_12.md §4 and §13; shops by subscription: docs/release/FEES_ROUND_2026-12.md §2 and §2a.
  */
 
 /** Iraqi mobile numbers, as the app and private.normalize_iraqi_mobile read them. */
@@ -62,7 +62,7 @@ export function formatDate(iso) {
 }
 
 /**
- * Every refusal the website can meet, in the words of the page. The first seven are the server's
+ * Every refusal the website can meet, in the words of the page. The first six are the server's
  * rules for selling (pay_quote, quote_cosmetic); the test reads the migrations and fails if the
  * server raises a code in those functions that is missing here.
  */
@@ -71,7 +71,6 @@ export const ERRORS = Object.freeze({
   MONTHLY_CAP: "هذا الشراء يتجاوز الحد الشهري لمن هو دون 18 سنة، وهو 25,000 دينار. يتجدد الحد في أول الشهر.",
   ALREADY_OWNED: "هذا موجود في حسابك من قبل، فلا داعي لشرائه مرة أخرى.",
   ITEM_NOT_FOR_SALE: "هذا غير معروض للبيع الآن.",
-  PLAN_SMALLER: "باقتك الحالية أكبر من هذه الباقة. يمكنك تجديد باقتك أو الانتقال إلى باقة أكبر.",
   NOTHING_DUE: "لا يوجد مبلغ مستحق على ملاعبك الآن.",
   PAYMENT_UNAVAILABLE: "الدفع غير متاح بعد. سيظهر هنا عند تفعيل الدفع عبر زين كاش.",
   NOT_SIGNED_IN: "لا يوجد حساب في كابتن بهذا الرقم. أنشئ حسابك في تطبيق كابتن أولاً، ثم عد إلى هنا.",
@@ -82,7 +81,7 @@ export const ERRORS = Object.freeze({
   TERMS_REQUIRED: "افتح تطبيق كابتن ووافق على شروط الاستخدام الجديدة، ثم عد إلى هنا.",
   ACCOUNT_SUSPENDED: "حسابك موقوف لمخالفة شروط الاستخدام، فلا يمكن الشراء به الآن.",
   STORE_NOT_FOUND: "لا يوجد متجر باسم حسابك. افتح متجرك في تطبيق كابتن أولاً.",
-  STORE_SUSPENDED: "متجرك موقوف مؤقتاً للمراجعة، فلا يمكن شراء باقة أو تمييز له الآن.",
+  STORE_SUSPENDED: "متجرك موقوف مؤقتاً للمراجعة، فلا يمكن الاشتراك له الآن.",
   SESSION_EXPIRED: "انتهت جلستك. سجّل دخولك مرة أخرى.",
   OFFLINE: "الاتصال بالإنترنت مقطوع أو ضعيف. تحقق من الشبكة وحاول مرة أخرى.",
   SERVER_ERROR: "تعذّر الوصول إلى خادم كابتن الآن. حاول بعد قليل.",
@@ -264,32 +263,189 @@ export function shelf(catalogue, state, trying = []) {
   })).filter((group) => group.entries.length > 0);
 }
 
-/** A store plan's name: "50 منتجاً". */
+/**
+ * A store plan's name: "50 منتجاً". The plans are no longer sold (docs/release/FEES_ROUND_2026-12.md §2);
+ * this names the ones already paid for on an account's list.
+ */
 /** @param {number} items */
 export const planWords = (items) => (items === 10 ? "10 منتجات" : `${formatNumber(items)} منتجاً`);
 
 /**
- * The plans a store can buy, with what stops each one. A plan still running stops the smaller ones
- * (PLAN_SMALLER), as the server does; the same plan renews.
+ * A number with its noun as Arabic counts it: one and two by the noun's own forms, 3 to 10 the
+ * plural, 11 to 99 the singular in its counting form, and round hundreds the plain singular.
+ * @param {number} n @param {{ one: string, two: string, few: string, many: string, round: string }} noun
  */
+function counted(n, noun) {
+  if (n === 1) return noun.one;
+  if (n === 2) return noun.two;
+  const tail = n % 100;
+  return `${formatNumber(n)} ${tail >= 3 && tail <= 10 ? noun.few : tail >= 11 ? noun.many : noun.round}`;
+}
+
+/** A length of time: "30 يوماً", "7 أيام". @param {number} days */
+export const daysWords = (days) => counted(days, { one: "يوم واحد", two: "يومين", few: "أيام", many: "يوماً", round: "يوم" });
+
+/** An amount inside a sentence, as the terms write it: "10,000 دينار", "750 ديناراً". @param {number} amount */
+export const dinarsWords = (amount) => counted(amount, { one: "دينار واحد", two: "ديناران", few: "دنانير", many: "ديناراً", round: "دينار" });
+
+/** The customers a shop gets for free, after «أول»: "أول 10 زبائن". @param {number} count */
+export const firstCustomersWords = (count) => `أول ${counted(count, { one: "زبون", two: "زبونين", few: "زبائن", many: "زبوناً", round: "زبون" })}`;
+
+/** A whole number the server sent, or null for anything else. @param {unknown} value @param {number} least */
+function whole(value, least) {
+  const n = typeof value === "number" ? value : typeof value === "string" && value.trim() !== "" ? Number(value) : NaN;
+  return Number.isInteger(n) && n >= least ? n : null;
+}
+
 /**
- * @param {any} catalogue @param {any} state
- * @returns {{ id: string, items: number, price: number, current: boolean, stop: string | null }[]}
+ * @typedef {{ price: number, days: number, freeContacts: number }} Subscription
+ * The one thing a shop buys: `days` of being shown for `price`, after its first `freeContacts` customers.
  */
-export function plans(catalogue, state) {
-  const store = state?.store ?? null;
-  const list = (Array.isArray(catalogue?.plans) ? catalogue.plans : []).filter((/** @type {any} */ p) => p && typeof p.id === "string" && Number(p.price_iqd) > 0);
-  // The plan's own size, not the store's limit: in the free months the limit is wider than any plan.
-  const runningPlan = store && store.plan_until ? list.find((/** @type {any} */ p) => p.id === store.plan) : null;
-  const running = runningPlan ? Number(runningPlan.items) : 0;
-  return list
-    .map((/** @type {any} */ p) => ({
-      id: p.id,
-      items: Number(p.items),
-      price: Number(p.price_iqd),
-      current: !!store && store.plan === p.id,
-      stop: !store ? "STORE_NOT_FOUND" : running && Number(p.items) < running ? "PLAN_SMALLER" : null,
-    }));
+
+/**
+ * The shop subscription as the catalogue offers it (shop_catalogue, 20261212020000_shops_by_subscription.sql),
+ * or null when the server does not sell it. A server of before that migration answers the old plans
+ * and a featuring price instead: the page offers neither, because the server about to replace it
+ * refuses both, so against it the shops' section shows nothing at all.
+ * @param {any} catalogue @returns {Subscription | null}
+ */
+export function subscription(catalogue) {
+  const offer = catalogue?.store_subscription;
+  if (!offer || typeof offer !== "object") return null;
+  const price = whole(offer.price_iqd, 1);
+  const days = whole(offer.days, 1);
+  const freeContacts = whole(offer.free_contacts, 0);
+  if (price === null || days === null || freeContacts === null) return null;
+  return { price, days, freeContacts };
+}
+
+/** The subscription's name on the payment sheet and on the account's list: "اشتراك المتجر لمدة 30 يوماً". @param {number} days */
+export const subscriptionName = (days) => `اشتراك المتجر لمدة ${daysWords(days)}`;
+
+/** The price as the offer shows it: "10,000 د.ع لـ 30 يوماً". @param {Subscription} offer */
+export const subscriptionPrice = (offer) => `${formatIQD(offer.price)} لـ ${daysWords(offer.days)}`;
+
+/**
+ * How shops pay, in two sentences, from the catalogue's own numbers.
+ * @param {Subscription} offer @returns {string}
+ */
+export function subscriptionWords(offer) {
+  const fee = `${offer.days === 30 ? "اشتراك شهري" : `اشتراك كل ${daysWords(offer.days)}`} قدره ${dinarsWords(offer.price)} يُدفع بزين كاش`;
+  const gift = "والشهر المدفوع الذي لا يتواصل معك فيه أي زبون يليه شهر مجاني";
+  if (offer.freeContacts === 0) return `تسجيل المتجر مجاني وعدد المنتجات غير محدود. يبقى متجرك ظاهراً للاعبين ب${fee}، ${gift}.`;
+  return `تسجيل المتجر مجاني وعدد المنتجات غير محدود، ويبقى متجرك ظاهراً مجاناً حتى يتواصل معك عبر كابتن ${firstCustomersWords(offer.freeContacts)}. بعدها ${fee}، ${gift}.`;
+}
+
+/** @param {unknown} value */
+const tally = (value) => formatNumber(Math.max(0, Number(value) || 0));
+
+/**
+ * @typedef {{
+ *   state: "free" | "paid" | "gift" | "grace" | "hidden" | "suspended",
+ *   tone: "ok" | "warn" | "bad",
+ *   title: string,
+ *   line: string,
+ *   facts: [string, string][],
+ *   note: string | null,
+ *   verb: string,
+ *   current: boolean,
+ *   stop: string | null,
+ * }} Standing
+ */
+
+/**
+ * Where a shop stands, as its merchant reads it: the proof (views, customers who contacted it, free
+ * customers left), the state with its date, and what the button says. The server decides the state
+ * (store_plan_of → private.store_standing); null for a state this page does not know, so that it
+ * never words a guess.
+ * @param {any} store @param {Subscription} offer @returns {Standing | null}
+ */
+export function storeStanding(store, offer) {
+  if (!store || typeof store !== "object") return null;
+  const freeTotal = whole(store.free_contacts, 0) ?? offer.freeContacts;
+  const freeLeft = Math.min(freeTotal, whole(store.free_left, 0) ?? 0);
+  /** @type {[string, string][]} */
+  const facts = [
+    ["مشاهدات هذا الشهر", tally(store.views_month)],
+    ["مجموع المشاهدات", tally(store.views)],
+    ["زبائن تواصلوا معك هذا الشهر", tally(store.contacts_month)],
+    ["مجموع من تواصل معك", tally(store.contacts)],
+  ];
+  if (freeTotal > 0) facts.push(["الزبائن المجانيون الباقون", `${formatNumber(freeLeft)} من ${formatNumber(freeTotal)}`]);
+  const base = { facts, note: null, verb: "اشترك الآن", current: false, stop: null };
+  switch (store.state) {
+    case "free":
+      return {
+        ...base, state: "free", tone: "ok", title: "متجرك ظاهر للاعبين مجاناً",
+        line: freeTotal > 0 ? `${firstCustomersWords(freeTotal)} مجاناً: بقي لك ${formatNumber(freeLeft)}.` : "",
+        note: "لا تحتاج إلى الاشتراك الآن، فمتجرك ظاهر مجاناً. إن اشتركت يبدأ الشهر من يوم الدفع.",
+      };
+    case "paid": {
+      const until = formatDate(store.paid_until);
+      return {
+        ...base, state: "paid", tone: "ok", title: "متجرك ظاهر للاعبين",
+        line: until ? `ينتهي اشتراكك في ${until}.` : "اشتراكك سارٍ.",
+        note: `الشراء يضيف ${daysWords(offer.days)} بعد نهاية اشتراكك.`, verb: "مدّد اشتراكك", current: true,
+      };
+    }
+    case "gift": {
+      const until = formatDate(store.gift_until);
+      return {
+        ...base, state: "gift", tone: "ok", title: "متجرك ظاهر للاعبين في شهر مجاني",
+        line: `انتهى شهرك المدفوع ولم يتواصل معك أي زبون عبر كابتن، فهذا الشهر مجاني${until ? ` حتى ${until}` : ""}.`,
+        note: "إن اشتركت الآن يبدأ اشتراكك بعد نهاية الشهر المجاني.",
+      };
+    }
+    case "grace": {
+      const until = formatDate(store.hide_at);
+      return {
+        ...base, state: "grace", tone: "warn", title: until ? `اشترك قبل ${until}` : "اشترك ليبقى متجرك ظاهراً",
+        line: "لا يوجد اشتراك سارٍ لمتجرك. إن لم تشترك يُخفى المتجر ومنتجاته عن اللاعبين، ولا يُحذف شيء، ويعود فور الدفع.",
+      };
+    }
+    case "hidden": {
+      const since = formatDate(store.hide_at);
+      return {
+        ...base, state: "hidden", tone: "warn", title: "متجرك مخفي عن اللاعبين الآن",
+        line: `${since ? `أُخفي في ${since} لأنه بلا اشتراك سارٍ. ` : ""}لم يُحذف منه شيء، ويعود ظاهراً فور تأكيد الدفع.`,
+      };
+    }
+    case "suspended":
+      return { ...base, state: "suspended", tone: "bad", title: "متجرك موقوف مؤقتاً للمراجعة", line: "لا يمكن الاشتراك له الآن.", stop: "STORE_SUSPENDED" };
+    default:
+      return null;
+  }
+}
+
+/**
+ * What there is to say to a shop's owner, or null when there is nothing: the server does not sell
+ * the subscription (see `subscription`), or the signed-in account has no shop to subscribe for (the
+ * server would answer STORE_NOT_FOUND). The payment page (docs/pay/) shows all of it to the merchant
+ * and sells the month; the shop page shows only `words` and the way to that page, also to a visitor
+ * who has not signed in. The payment page's own files never spell a shop's name for it (its guard
+ * in scripts/legal-site.mjs reads them for متجر كابتن): every word about the merchant's shop is here.
+ * @param {any} catalogue @param {any} account @param {boolean} signedIn
+ * @returns {{ offer: Subscription, title: string, words: string, name: string, price: string, standing: Standing | null } | null}
+ */
+export function storeSection(catalogue, account, signedIn) {
+  const offer = subscription(catalogue);
+  if (!offer) return null;
+  const store = signedIn ? account?.store ?? null : null;
+  if (signedIn && !store) return null;
+  return { offer, title: "اشتراك المتجر", words: subscriptionWords(offer), name: subscriptionName(offer.days), price: subscriptionPrice(offer), standing: store ? storeStanding(store, offer) : null };
+}
+
+/**
+ * What a merchant who came back from ZainCash reads about the month he paid for, from the server's
+ * own list and the shop as it stands after the payment: shown again, with the day the subscription
+ * now ends. Anything but a paid month reads as any other attempt does.
+ * @param {any} payment @param {any} store @returns {{ tone: "ok" | "wait" | "warn", text: string }}
+ */
+export function subscriptionReturnNote(payment, store) {
+  if (!payment || payment.kind !== "store_subscription" || payment.status !== "paid") return returnNote(payment);
+  const until = formatDate(store?.paid_until);
+  const done = store?.visible === true ? "تم الدفع، ومتجرك ظاهر للاعبين." : "تم الدفع، وسُجّل اشتراك متجرك.";
+  return { tone: "ok", text: until ? `${done} ينتهي اشتراكك في ${until}.` : done };
 }
 
 /** The words of an attempt's state on the account's list. */
@@ -304,14 +460,18 @@ const STATUS = {
 /** @param {unknown} status @returns {string} */
 export const statusWords = (status) => STATUS[/** @type {keyof typeof STATUS} */ (status)] ?? "";
 
-/** What an attempt was for, in words, from the catalogue the page already has. */
+/**
+ * What an attempt was for, in words, from the catalogue the page already has. Plans and featuring
+ * are no longer sold, and an account that paid for one before still reads its name on its list.
+ */
 /** @param {any} payment @param {any} catalogue @returns {string} */
 export function paymentSubject(payment, catalogue) {
   if (!payment) return "";
   if (payment.kind === "venue_balance") return "رصيد رسوم الحجوزات";
+  if (payment.kind === "store_subscription") return subscriptionName(subscription(catalogue)?.days ?? 30);
   if (payment.kind === "store_feature") return "تمييز المتجر لمدة 30 يوماً";
   if (payment.kind === "store_plan") {
-    const plan = (catalogue?.plans ?? []).find((/** @type {any} */ p) => p && p.id === payment.subject);
+    const plan = (Array.isArray(catalogue?.plans) ? catalogue.plans : []).find((/** @type {any} */ p) => p && p.id === payment.subject);
     return plan ? `باقة ${planWords(Number(plan.items))} لمدة 30 يوماً` : "باقة المتجر";
   }
   const list = payment.kind === "set" ? catalogue?.sets : catalogue?.items;

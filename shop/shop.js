@@ -78,7 +78,6 @@ const ICONS = {
   info: ["M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20z", "M12 16v-4", "M12 8h.01"],
   loader: ["M21 12a9 9 0 1 1-6.219-8.56"],
   lock: ["M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z", "M7 11V7a5 5 0 0 1 10 0v4"],
-  star: ["M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"],
   sparkles: ["M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"],
   message: ["M7.9 20A9 9 0 1 0 4 16.1L2 22Z"],
   refresh: ["M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8", "M21 3v5h-5", "M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16", "M8 16H3v5"],
@@ -688,7 +687,7 @@ function buyButton(what, stop) {
   if (stop === "TRYING") return h("span", { class: "state trying" }, icon("sparkles"), "مجاني خلال التجربة");
   if (!page.session) return h("button", { class: "btn ghost full", type: "button", onclick: toSignin }, icon("lock"), "ادخل لتشتري");
   if (stop === "ALREADY_OWNED") return h("span", { class: "state ok" }, icon("check"), "في حسابك");
-  if (stop) return h("button", { class: "btn ghost full", type: "button", disabled: true, title: L.errorWords(stop) }, stop === "MONTHLY_CAP" ? "يتجاوز حدّك الشهري" : stop === "PLAN_SMALLER" ? "أصغر من باقتك الحالية" : "غير متاح");
+  if (stop) return h("button", { class: "btn ghost full", type: "button", disabled: true, title: L.errorWords(stop) }, stop === "MONTHLY_CAP" ? "يتجاوز حدّك الشهري" : "غير متاح");
   if (page.payAvailable !== true) return h("button", { class: "btn ghost full", type: "button", disabled: true }, "الدفع غير متاح بعد");
   return h("button", { class: "btn full", type: "button", onclick: () => askToBuy(what) }, what.verb ?? "اشترِ");
 }
@@ -768,39 +767,23 @@ function renderVenue() {
   else box.append(h("p", { class: "state ok" }, icon("check"), L.errorWords("NOTHING_DUE")));
 }
 
+/**
+ * For shop owners: how shops pay, and the way to the payment page (docs/pay/), where a merchant sees
+ * where his shop stands and pays its month (docs/release/FEES_ROUND_2026-12.md §2). Nothing for a
+ * shop is sold here. L.storeSection decides whether there is anything to say: a server that does not
+ * sell the subscription yet, or a signed-in account without a shop, shows nothing.
+ */
 function renderStore() {
   const box = /** @type {HTMLElement} */ (document.querySelector("#store"));
-  const store = page.account?.store ?? null;
-  const list = L.plans(page.catalogue, page.account);
-  const feature = Number(page.catalogue?.feature_price) || 0;
-  box.hidden = page.session ? !store : list.length === 0;
+  const section = L.storeSection(page.catalogue, page.account, page.session !== null);
+  box.hidden = section === null;
   box.replaceChildren();
-  if (box.hidden) return;
-  box.append(h("h2", {}, icon("store"), "لأصحاب المتاجر"), h("p", { class: "sub" }, "يعرض المتجر 10 منتجات مجاناً بعد أشهره الثلاثة الأولى. الباقة تعرض أكثر، والتمييز يضع متجرك أول نتائج البحث بإطار ذهبي على الخريطة. كل شراء لمدة 30 يوماً، ولا يتجدد تلقائياً."));
-  if (store) {
-    const facts = [
-      ["باقتك", store.plan === "free" ? "المجانية" : L.planWords(Number(list.find((p) => p.id === store.plan)?.items) || Number(store.limit))],
-      store.plan_until ? ["تنتهي في", L.formatDate(store.plan_until)] : null,
-      store.free_until && Date.parse(store.free_until) > Date.now() ? ["مجاناً حتى", L.formatDate(store.free_until)] : null,
-      ["المعروض الآن", `${L.formatNumber(Math.min(Number(store.items) || 0, Number(store.limit) || 0))} من ${L.formatNumber(Number(store.limit) || 0)}`],
-      Array.isArray(store.not_shown) && store.not_shown.length ? ["غير معروضة", L.formatNumber(store.not_shown.length)] : null,
-      ["التمييز", store.featured_until ? `حتى ${L.formatDate(store.featured_until)}` : "غير مميز"],
-    ].filter(Boolean);
-    box.append(h("dl", { class: "facts" }, facts.map((f) => h("div", { class: "fact" }, h("dt", {}, f[0]), h("dd", {}, f[1])))));
-  }
-  const offers = list.map((p) =>
-    h("div", { class: `offer${p.current ? " current" : ""}` },
-      h("h3", {}, icon("store"), `باقة ${L.planWords(p.items)}`),
-      h("span", { class: "price" }, `${L.formatIQD(p.price)} لـ 30 يوماً`),
-      p.current ? h("span", { class: "state" }, "باقتك الحالية. الشراء يضيف 30 يوماً.") : null,
-      buyButton({ kind: "store_plan", subject: p.id, name: `باقة ${L.planWords(p.items)} لمدة 30 يوماً`, price: p.price, cosmetic: false, verb: p.current ? "جدّد الباقة" : "اشترِ الباقة" }, page.session ? p.stop : null)));
-  if (feature > 0)
-    offers.push(h("div", { class: "offer" },
-      h("h3", {}, icon("star"), "تمييز المتجر"),
-      h("span", { class: "price" }, `${L.formatIQD(feature)} لـ 30 يوماً`),
-      store?.featured_until ? h("span", { class: "state" }, "متجرك مميز الآن. الشراء يضيف 30 يوماً.") : null,
-      buyButton({ kind: "store_feature", subject: "feature", name: "تمييز المتجر لمدة 30 يوماً", price: feature, cosmetic: false, verb: store?.featured_until ? "مدّد التمييز" : "ميّز متجرك" }, page.session && !store ? "STORE_NOT_FOUND" : null)));
-  box.append(h("div", { class: "offers" }, offers));
+  if (!section) return;
+  box.append(
+    h("h2", {}, icon("store"), "لأصحاب المتاجر"),
+    h("p", { class: "sub" }, section.words),
+    h("a", { class: "btn ghost", href: "../pay/" }, icon("wallet"), "اشتراك متجرك وأرقامه في صفحة الدفع"),
+  );
 }
 
 function renderShelf() {

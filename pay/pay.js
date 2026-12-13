@@ -1,17 +1,22 @@
 // @ts-check
 /**
- * The owner-fee page (execution plan A4): the signed-in owner's balance and the ZainCash button,
- * and nothing else. The app's owner pay button opens it (OWNER_PAYMENT_URL in apps/mobile/lib/links.ts).
- * It leads nowhere near the shop: no link, no name, no shelf (Google Play's payments rule), and the
- * gateway brings the owner back here, not to the shop (/pay/return?to=pay in the sign-in function).
+ * The payment page (execution plan A4; docs/release/FEES_ROUND_2026-12.md §2): what a business pays
+ * CAPTAIN, and nothing else. A pitch owner's fee balance, and a merchant's monthly subscription with
+ * where his listing stands, each with its ZainCash button. The app's pay buttons open it
+ * (apps/mobile/lib/links.ts). It leads nowhere near the shop: no link, no name, no shelf (Google
+ * Play's payments rule), and the gateway brings both payments back here, not to the shop
+ * (/pay/return?to=pay in the sign-in function).
  *
  * The same server and sign-in as the shop (docs/shop/): Google's button on CAPTAIN's Firebase address
  * (firebase/public/google, which goes back only to a page it knows), the token traded at Supabase
- * Auth as the app trades it, shop_state for the balance (or /pay/state, which asks ZainCash first,
- * when the owner comes back or a payment is still open), and /pay/start with only what is paid.
- * The server prices the balance; a return address is a hint the page never believes.
+ * Auth as the app trades it, shop_state for the account (or /pay/state, which asks ZainCash first,
+ * when the payer comes back or a payment is still open), and /pay/start with only what is paid.
+ * For an account with a listing it also reads shop_catalogue, for the subscription's price alone.
+ * The server prices everything; a return address is a hint the page never believes.
  *
- * Everything the server sends is put on the page as text, never as markup.
+ * Every word about the merchant's listing comes from the shop's tested logic (L.storeSection), so
+ * this file and logic.js spell none of them. Everything the server sends is put on the page as text,
+ * never as markup.
  */
 import { BACKEND, CONTACT, GOOGLE_PAGE } from "../shop/config.js";
 import * as L from "../shop/logic.js";
@@ -26,12 +31,16 @@ const FN = `${BACKEND.url}/functions/v1/sign-in`;
 const page = {
   /** @type {Session | null} */ session: null,
   /** @type {any} */ account: null,
+  /** What is sold, read only for an account with a listing: the subscription's price is in it. */
+  /** @type {any} */ catalogue: null,
+  /** @type {string | null} */ catalogueTrouble: null,
   /** True or false as the server says; null when it could not be asked (the server then decides at /pay/start). */
   /** @type {boolean | null} */ payAvailable: null,
   payChecked: false,
   /** @type {string | null} */ accountTrouble: null,
   signin: { busy: false, error: "" },
-  paying: { busy: false, error: "" },
+  /** Which of the two payments is on its way to ZainCash, or was refused. */
+  paying: { busy: false, error: "", kind: "" },
   returned: L.returnedPayment(location.search),
   checking: false,
 };
@@ -60,6 +69,7 @@ const SVG = "http://www.w3.org/2000/svg";
 /** Line drawings from lucide (ISC licence), the set the app draws its icons from. */
 const ICONS = {
   wallet: ["M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1", "M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"],
+  store: ["m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7", "M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8", "M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4", "M2 7h20", "M22 7v3a2 2 0 0 1-2 2a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 16 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 12 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 8 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 4 12a2 2 0 0 1-2-2V7"],
   check: ["M20 6 9 17l-5-5"],
   alert: ["m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3", "M12 9v4", "M12 17h.01"],
   info: ["M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20z", "M12 16v-4", "M12 8h.01"],
@@ -99,6 +109,11 @@ function googleMark() {
     svg.append(path);
   }
   return svg;
+}
+
+/** Adds the parts that are there: an absent one (null) adds nothing. @param {Element} box @param {...any} parts */
+function put(box, ...parts) {
+  for (const part of parts.flat(Infinity)) if (part !== null && part !== undefined && part !== false) box.append(part);
 }
 
 /** @param {"warn"|"ok"|"wait"|"bad"} tone @param {keyof typeof ICONS} name @param {string} title @param {any} [text] */
@@ -229,8 +244,24 @@ async function payAvailable() {
 }
 
 /**
- * The account's balance and its payments. shop_state reads the books; /pay/state first asks ZainCash
- * about every attempt still open, so it is used when the owner comes back and while one is waiting.
+ * What is sold, for the subscription's price. Read once, and only for an account with a listing:
+ * an owner's visit asks for nothing it does not show.
+ */
+async function readCatalogue() {
+  if (page.catalogue !== null) return;
+  page.catalogueTrouble = null;
+  try {
+    const result = await api("/rest/v1/rpc/shop_catalogue");
+    if (!result.ok || !result.data || typeof result.data !== "object") throw refusal(result);
+    page.catalogue = result.data;
+  } catch (error) {
+    page.catalogueTrouble = error instanceof Trouble ? error.code : "SERVER_ERROR";
+  }
+}
+
+/**
+ * The account's balance, listing and payments. shop_state reads the books; /pay/state first asks ZainCash
+ * about every attempt still open, so it is used when the payer comes back and while one is waiting.
  * @param {boolean} askGateway
  */
 async function readAccount(askGateway) {
@@ -254,7 +285,8 @@ async function refreshAccount() {
   page.accountTrouble = null;
   try {
     let account = await readAccount(page.returned !== null);
-    if (page.returned === null && P.waitingFee(account)) account = await readAccount(true);
+    if (page.returned === null && P.anyWaiting(account)) account = await readAccount(true);
+    if (account.store) await readCatalogue();
     page.account = account;
   } catch (error) {
     const code = error instanceof Trouble ? error.code : "SERVER_ERROR";
@@ -350,12 +382,17 @@ async function signOut() {
 
 // ───────────────────────────── Paying ─────────────────────────────
 
-/** Opens ZainCash for the whole balance. The page sends only what is paid; the server prices it. */
-async function pay() {
-  page.paying = { busy: true, error: "" };
+/**
+ * Opens ZainCash for the whole balance (P.FEE) or for a month of the subscription (P.SUBSCRIPTION).
+ * The page sends only what is paid; the server prices it.
+ * @param {{ kind: string, subject: string }} what
+ */
+async function pay(what) {
+  page.paying = { busy: true, error: "", kind: what.kind };
   renderBalance();
+  renderSubscription();
   try {
-    const result = await fn("/pay/start", { body: { kind: P.FEE.kind, subject: P.FEE.subject, parent_consent: false }, token: await token() });
+    const result = await fn("/pay/start", { body: { kind: what.kind, subject: what.subject, parent_consent: false }, token: await token() });
     if (result.status === 401) throw new Trouble("SESSION_EXPIRED");
     if (!result.ok) throw new Trouble("SERVER_ERROR");
     if (typeof result.data?.error === "string") throw new Trouble(result.data.error);
@@ -365,13 +402,14 @@ async function pay() {
     return;
   } catch (error) {
     const code = error instanceof Trouble ? error.code : "SERVER_ERROR";
-    page.paying = { busy: false, error: L.errorWords(code) };
+    page.paying = { busy: false, error: L.errorWords(code), kind: what.kind };
     if (code === "SESSION_EXPIRED") {
       saveSession(null);
       page.account = null;
       page.signin.error = L.errorWords(code);
     } else if (code === "PAYMENT_UNAVAILABLE") page.payAvailable = false;
-    else if (code === "NOTHING_DUE") await refreshAccount();
+    // The books moved since the page read them: nothing left to pay, or the listing went or was stopped.
+    else if (code === "NOTHING_DUE" || code === "STORE_NOT_FOUND" || code === "STORE_SUSPENDED") await refreshAccount();
   }
   render();
 }
@@ -380,6 +418,7 @@ async function checkAgain() {
   page.checking = true;
   renderReturned();
   renderBalance();
+  renderSubscription();
   try {
     page.account = await readAccount(true);
     page.accountTrouble = null;
@@ -405,7 +444,9 @@ function renderChip() {
 function renderBanner() {
   const box = /** @type {HTMLElement} */ (document.querySelector("#banner"));
   box.replaceChildren();
-  if (page.session && page.accountTrouble) box.append(banner("bad", "alert", "تعذّر فتح رصيدك", L.errorWords(page.accountTrouble)));
+  if (page.session && page.accountTrouble) box.append(banner("bad", "alert", "تعذّر فتح حسابك", L.errorWords(page.accountTrouble)));
+  // Without the catalogue the subscription cannot be shown: the merchant is told, not left with half a page.
+  else if (page.account?.store && page.catalogueTrouble) box.append(banner("bad", "alert", "تعذّر الوصول إلى خادم كابتن", `${L.errorWords(page.catalogueTrouble)} أعد فتح الصفحة لترى اشتراكك.`));
 }
 
 function renderReturned() {
@@ -417,9 +458,9 @@ function renderReturned() {
     return;
   }
   if (!page.account) return;
-  const payment = P.feePayments(page.account).find((p) => p.id === page.returned) ?? null;
-  const note = P.feeReturnNote(payment);
-  const title = payment ? `رصيد رسوم الحجوزات · ${L.formatIQD(payment.amount_iqd)}` : "عملية غير معروفة";
+  const payment = P.returnedPayment(page.account, page.returned);
+  const note = P.returnNote(payment, page.account);
+  const title = payment ? `${L.paymentSubject(payment, page.catalogue)} · ${L.formatIQD(payment.amount_iqd)}` : "عملية غير معروفة";
   const again = note.tone === "wait"
     ? h("button", { class: "btn small", type: "button", onclick: checkAgain, disabled: page.checking }, page.checking ? icon("loader", "icon spin") : icon("refresh"), "تحقّق مرة أخرى")
     : null;
@@ -433,46 +474,89 @@ function renderSignin() {
   if (page.session) return;
   const busy = page.signin.busy;
   box.replaceChildren(
-    h("h2", {}, icon("lock"), "ادخل لترى رصيدك وتدفعه"),
-    h("p", { class: "sub" }, "ادخل بحساب Google نفسه الذي تدخل به تطبيق كابتن وتدير منه ملعبك."),
+    h("h2", {}, icon("lock"), "ادخل لترى ما عليك وتدفعه"),
+    h("p", { class: "sub" }, "ادخل بحساب Google نفسه الذي تدخل به تطبيق كابتن."),
     h("button", { id: "google-button", class: "btn google", type: "button", onclick: goToGoogle, disabled: busy }, busy ? icon("loader", "icon spin") : googleMark(), "الدخول بحساب Google"),
     h("p", { class: "error", role: "alert" }, page.signin.error),
   );
 }
 
+/**
+ * A payment of this kind that ZainCash has not confirmed yet, with the way to ask again. The one
+ * the payer just came back from is told above the cards, not twice.
+ * @param {string} kind @param {string} [more]
+ */
+function waitingNote(kind, more = "") {
+  const waiting = P.waitingOf(page.account, kind);
+  if (!waiting || waiting.id === page.returned) return null;
+  return h("div", { class: "banner tone-wait", role: "status" }, icon("clock"),
+    h("div", {},
+      h("p", {}, h("strong", {}, `دفعة بانتظار تأكيد زين كاش · ${L.formatIQD(waiting.amount_iqd)}`), `بدأتها في ${L.formatDate(waiting.created_at)}. إن أكملت الدفع فاضغط «تحقّق مرة أخرى»${more}. رقم العملية: ${L.paymentRef(waiting.id)}.`),
+      h("div", { class: "row" }, h("button", { class: "btn small ghost", type: "button", onclick: checkAgain, disabled: page.checking }, page.checking ? icon("loader", "icon spin") : icon("refresh"), "تحقّق مرة أخرى"))));
+}
+
+/**
+ * The ZainCash button of one of the two payments, with its refusal and what paying means.
+ * @param {{ kind: string, subject: string }} what @param {string} id @param {string} label @param {string} print
+ */
+function payControls(what, id, label, print) {
+  if (page.payAvailable === false) return [banner("warn", "info", "الدفع غير متاح الآن", "لا يمكن فتح الدفع عبر زين كاش في هذه اللحظة. حاول مرة أخرى لاحقاً.")];
+  const mine = page.paying.kind === what.kind;
+  const busy = page.paying.busy && mine;
+  return [
+    h("button", { id, class: "btn full pay-button", type: "button", onclick: () => pay(what), disabled: page.paying.busy || !page.payChecked },
+      busy ? icon("loader", "icon spin") : icon("wallet"), busy ? "نفتح صفحة زين كاش…" : label),
+    h("p", { class: "error", role: "alert" }, mine ? page.paying.error : ""),
+    h("p", { class: "small-print" }, `تنتقل إلى صفحة زين كاش لتدفع من محفظتك، ثم تعود إلى هنا. ${print} بالدفع توافق على `, h("a", { href: "../terms/#shop" }, "شروط الدفع والاسترداد"), "."),
+    page.payChecked ? null : h("p", { class: "hint" }, "نتحقق من توفر الدفع…"),
+  ];
+}
+
 function renderBalance() {
   const box = /** @type {HTMLElement} */ (document.querySelector("#balance"));
-  box.hidden = !page.session || !page.account;
+  box.hidden = !page.session || !P.sections(page.catalogue, page.account).balance;
   box.replaceChildren();
   if (box.hidden) return;
   const due = P.dueOf(page.account);
-  const waiting = P.waitingFee(page.account);
-  box.append(
-    h("h2", {}, icon("wallet"), "المستحق عليك"),
+  put(box,
+    h("h2", {}, icon("wallet"), "رسوم حجوزات ملاعبك"),
     h("p", { class: "due", id: "due" }, L.formatIQD(due)),
+    waitingNote(P.FEE.kind, "، وإن لم تكمله فاضغط «ادفع الرصيد عبر زين كاش» لتكمله على صفحة زين كاش نفسها"),
   );
-  if (waiting && waiting.id !== page.returned) {
-    box.append(h("div", { class: "banner tone-wait", role: "status" }, icon("clock"),
-      h("div", {},
-        h("p", {}, h("strong", {}, `دفعة بانتظار تأكيد زين كاش · ${L.formatIQD(waiting.amount_iqd)}`), `بدأتها في ${L.formatDate(waiting.created_at)}. إن أكملت الدفع فاضغط «تحقّق مرة أخرى»، وإن لم تكمله فاضغط «ادفع الرصيد عبر زين كاش» لتكمله على صفحة زين كاش نفسها. رقم العملية: ${L.paymentRef(waiting.id)}.`),
-        h("div", { class: "row" }, h("button", { class: "btn small ghost", type: "button", onclick: checkAgain, disabled: page.checking }, page.checking ? icon("loader", "icon spin") : icon("refresh"), "تحقّق مرة أخرى")))));
-  }
   if (due <= 0) {
     box.append(h("p", { class: "state ok" }, icon("check"), L.errorWords("NOTHING_DUE")));
     return;
   }
-  if (page.payAvailable === false) {
-    box.append(banner("warn", "info", "الدفع غير متاح الآن", "لا يمكن فتح الدفع عبر زين كاش في هذه اللحظة. حاول مرة أخرى لاحقاً."));
-    return;
+  put(box, payControls(P.FEE, "pay-button", "ادفع الرصيد عبر زين كاش", "يُدفع الرصيد كاملاً كما يحسبه خادم كابتن، ولا يُحسب مدفوعاً قبل أن يؤكد زين كاش الدفع."));
+}
+
+/**
+ * The merchant's subscription: where the listing stands, its numbers, the price of a month and the
+ * button. L.storeSection decides and words all of it; a server that does not sell the subscription,
+ * or an account without a listing, shows nothing here.
+ */
+function renderSubscription() {
+  const box = /** @type {HTMLElement} */ (document.querySelector("#subscription"));
+  const section = page.session ? P.sections(page.catalogue, page.account).store : null;
+  box.hidden = section === null;
+  box.replaceChildren();
+  if (!section) return;
+  const standing = section.standing;
+  box.append(h("h2", {}, icon("store"), section.title));
+  if (standing) {
+    box.append(
+      banner(standing.tone, standing.tone === "ok" ? "check" : "alert", standing.title, standing.line),
+      h("dl", { class: "facts" }, standing.facts.map(([name, value]) => h("div", { class: "fact" }, h("dt", {}, name), h("dd", {}, value)))),
+    );
   }
-  const busy = page.paying.busy;
-  box.append(
-    h("button", { id: "pay-button", class: "btn full pay-button", type: "button", onclick: pay, disabled: busy || !page.payChecked },
-      busy ? icon("loader", "icon spin") : icon("wallet"), busy ? "نفتح صفحة زين كاش…" : "ادفع الرصيد عبر زين كاش"),
-    h("p", { class: "error", role: "alert" }, page.paying.error),
-    h("p", { class: "small-print" }, "تنتقل إلى صفحة زين كاش لتدفع من محفظتك، ثم تعود إلى هنا. يُدفع الرصيد كاملاً كما يحسبه خادم كابتن، ولا يُحسب مدفوعاً قبل أن يؤكد زين كاش الدفع. بالدفع توافق على ", h("a", { href: "../terms/#shop" }, "شروط الدفع والاسترداد"), "."),
+  put(box,
+    waitingNote(P.SUBSCRIPTION.kind),
+    h("p", { class: "price", id: "subscription-price" }, section.price),
+    standing?.note ? h("p", { class: "state" }, standing.note) : null,
   );
-  if (!page.payChecked) box.append(h("p", { class: "hint" }, "نتحقق من توفر الدفع…"));
+  if (standing?.stop) box.append(h("button", { id: "subscribe-button", class: "btn ghost full pay-button", type: "button", disabled: true, title: L.errorWords(standing.stop) }, "غير متاح"));
+  else put(box, payControls(P.SUBSCRIPTION, "subscribe-button", `${standing?.verb ?? "اشترك الآن"} عبر زين كاش`, "يحدد خادم كابتن المبلغ، ولا يُحسب الاشتراك مدفوعاً قبل أن يؤكد زين كاش الدفع."));
+  box.append(h("p", { class: "small-print about" }, section.words));
 }
 
 function render() {
@@ -481,6 +565,7 @@ function render() {
   renderReturned();
   renderSignin();
   renderBalance();
+  renderSubscription();
 }
 
 async function start() {

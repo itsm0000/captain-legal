@@ -1,34 +1,78 @@
 // @ts-check
 /**
- * The owner-fee page (docs/pay/, execution plan A4): what it decides by itself, kept apart so that it
- * can be tested (supabase/tests/pay-page.test.ts). Nothing here decides an amount or a payment: the
- * server prices the balance (private.pay_quote) and only ZainCash's answer to the server's own
- * question makes a payment paid. Everything else (sign-in, money, dates, refusals) is the shop's
- * tested logic (docs/shop/logic.js), so both pages word the same thing the same way.
+ * The payment page (docs/pay/, execution plan A4 and docs/release/FEES_ROUND_2026-12.md §2): what it
+ * decides by itself, kept apart so that it can be tested (supabase/tests/pay-page.test.ts). Nothing
+ * here decides an amount or a payment: the server prices both (private.pay_quote) and only ZainCash's
+ * answer to the server's own question makes a payment paid. Everything else (sign-in, money, dates,
+ * refusals, and every word about a merchant's subscription) is the shop's tested logic
+ * (docs/shop/logic.js), so both pages word the same thing the same way.
  *
- * Why a page of its own: the app's owner pay button may open a payment page for a fee on a physical
- * service, but the page it opens must lead nowhere near the shop's digital goods (Google Play's
- * payments rule). This page shows the balance and the ZainCash button, and nothing else.
+ * Why a page of its own: the app may open a payment page for what a business owes (a fee on a
+ * physical service, a listing's subscription), but the page it opens must lead nowhere near the
+ * shop's digital goods (Google Play's payments rule). This page shows what the account's pitches
+ * and listing owe and the ZainCash button, and nothing else.
  */
+import * as L from "../shop/logic.js";
 
-/** The one thing this page pays: the owner's whole balance, as the server prices it. */
+/** An owner's whole balance, as the server prices it. */
 export const FEE = Object.freeze({ kind: "venue_balance", subject: "balance" });
 
-/** The account's own fee payments, newest first as the server lists them. @param {any} account @returns {any[]} */
-export function feePayments(account) {
+/** A merchant's month, as the server prices it (20261212020000_shops_by_subscription.sql). */
+export const SUBSCRIPTION = Object.freeze({ kind: "store_subscription", subject: "month" });
+
+/** The two things this page pays, and the only two kinds of payment it ever shows. */
+const KINDS = [FEE.kind, SUBSCRIPTION.kind];
+
+/** The account's payments of one kind, newest first as the server lists them. @param {any} account @param {string} kind @returns {any[]} */
+export function paymentsOf(account, kind) {
   const list = Array.isArray(account?.payments) ? account.payments : [];
-  return list.filter((/** @type {any} */ p) => p && p.kind === FEE.kind);
+  return list.filter((/** @type {any} */ p) => p && p.kind === kind);
+}
+
+/** The account's own fee payments. @param {any} account @returns {any[]} */
+export const feePayments = (account) => paymentsOf(account, FEE.kind);
+
+/** A payment of one kind still waiting on ZainCash, or null. @param {any} account @param {string} kind */
+export function waitingOf(account, kind) {
+  return paymentsOf(account, kind).find((p) => p.status === "created" || p.status === "pending") ?? null;
 }
 
 /** A fee payment still waiting on ZainCash, or null. @param {any} account */
-export function waitingFee(account) {
-  return feePayments(account).find((p) => p.status === "created" || p.status === "pending") ?? null;
+export const waitingFee = (account) => waitingOf(account, FEE.kind);
+
+/** Whether anything this page pays is still waiting on ZainCash, so the server is asked to ask it. @param {any} account */
+export const anyWaiting = (account) => KINDS.some((kind) => waitingOf(account, kind) !== null);
+
+/**
+ * The attempt the way back names, if it is one this page pays. A player's purchase is never found
+ * here, whatever the address says.
+ * @param {any} account @param {string | null} id
+ */
+export function returnedPayment(account, id) {
+  if (!id) return null;
+  return KINDS.flatMap((kind) => paymentsOf(account, kind)).find((p) => p.id === id) ?? null;
 }
 
 /** What is owed now, in whole dinars; never negative. @param {any} account */
 export function dueOf(account) {
   const due = Math.round(Number(account?.venue_due));
   return Number.isFinite(due) && due > 0 ? due : 0;
+}
+
+/**
+ * What the page shows a signed-in account. The merchant's part needs a shop and a server that
+ * sells the subscription (L.storeSection); without it the page is the owner's balance alone, as it
+ * was. With it, the balance stays for an account that owes a fee or has ever paid one, and leaves
+ * for an account with a shop and no sign of a pitch, which would otherwise read "nothing due on
+ * your pitches" about pitches it does not have.
+ * @param {any} catalogue @param {any} account
+ * @returns {{ balance: boolean, store: ReturnType<typeof L.storeSection> }}
+ */
+export function sections(catalogue, account) {
+  if (!account || typeof account !== "object") return { balance: false, store: null };
+  const store = L.storeSection(catalogue, account, true);
+  const owner = dueOf(account) > 0 || feePayments(account).length > 0;
+  return { balance: owner || store === null, store };
 }
 
 /**
@@ -43,4 +87,14 @@ export function feeReturnNote(payment) {
     return { tone: "wait", text: "لم يؤكد زين كاش الدفع بعد. إن كنت أكملت الدفع فانتظر قليلاً ثم اضغط «تحقّق مرة أخرى»." };
   if (payment.status === "refunded") return { tone: "warn", text: "أُعيد مبلغ هذه العملية إليك." };
   return { tone: "warn", text: "لم يكتمل الدفع. إن خُصم منك مبلغ فراسلنا مع رقم العملية، ونعيده إليك." };
+}
+
+/**
+ * What the page tells whoever came back from ZainCash: a fee as above, a merchant's month in the
+ * shop logic's words (shown again, with the day the subscription now ends), anything else "not found".
+ * @param {any} payment @param {any} account @returns {{ tone: "ok" | "wait" | "warn", text: string }}
+ */
+export function returnNote(payment, account) {
+  if (payment && payment.kind === SUBSCRIPTION.kind) return L.subscriptionReturnNote(payment, account?.store ?? null);
+  return feeReturnNote(payment);
 }

@@ -1,11 +1,17 @@
-/* The owner-fee page (docs/pay/): the shop's tokens and parts (../shop/shop.css), on one narrow column. */
+/* The payment page (docs/pay/): the shop's tokens and parts (../shop/shop.css), on one narrow column. */
 main.pay { max-width: 560px; }
 .pay .hero { padding-bottom: 0; }
-.pay #balance h2 { color: var(--muted); font-size: 15px; font-weight: 600; }
+.pay #balance h2, .pay #subscription h2 { color: var(--muted); font-size: 15px; font-weight: 600; }
 /* Plex Arabic's Latin zero is a small oval that reads as «٥» at this size: the amount uses the phone's own face. */
 .pay #balance .due { font-family: Roboto, "Segoe UI", system-ui, sans-serif; font-size: 40px; line-height: 1.2; margin: 4px 0 14px; font-variant-numeric: tabular-nums; }
-.pay #balance .banner { margin: 0 0 14px; }
-.pay #balance .banner .row { margin-top: 10px; }
+.pay #balance .banner, .pay #subscription .banner { margin: 0 0 14px; }
+.pay #balance .banner .row, .pay #subscription .banner .row { margin-top: 10px; }
+.pay #subscription h2 { margin-bottom: 12px; }
+.pay #subscription .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0 0 14px; }
+.pay #subscription .price { font-size: 22px; margin: 0 0 4px; }
+.pay #subscription .state { margin: 0 0 12px; }
+.pay #subscription .pay-button { margin-top: 10px; }
+.pay #subscription .about { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
 .pay .pay-button { min-height: 52px; font-size: 17px; }
 .pay .pay-button + .error { margin: 8px 0 0; }
 .pay .small-print { font-size: 13px; color: var(--muted); margin: 6px 0 0; }

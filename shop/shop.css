@@ -109,11 +109,6 @@ main { max-width: 960px; margin: 0 auto; padding: 8px 16px 48px; }
 .fact dt { font-size: 13px; color: var(--muted); }
 .fact dd { margin: 2px 0 0; font-weight: 700; }
 .due { font-size: 30px; font-weight: 700; margin: 0 0 6px; }
-.offers { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
-.offer { border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 6px; background: var(--surface-alt); }
-.offer.current { border-color: var(--brand); }
-.offer h3 { margin: 0; font-size: 16px; display: flex; gap: 8px; align-items: center; }
-.offer .btn { margin-top: 6px; }
 
 .pays { list-style: none; margin: 0; padding: 0; }
 .pays li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 12px 0; border-top: 1px solid var(--line); }
