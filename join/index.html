@@ -41,6 +41,8 @@
   .way-out li + li { margin-top: 6px; }
   .way-out p { margin: 10px 0 0; color: var(--muted); font-size: 15px; }
   .key { display: inline-block; min-width: 1.8em; padding: 0 6px; border-radius: 8px; background: var(--soft); font-weight: 700; text-align: center; }
+  .for-owner, .owner .for-player { display: none; }
+  .owner .for-owner { display: revert; }
   .tiktok .store-button, .tiktok #app-icon { display: none; }
   .tiktok .way-out { margin: 0 0 22px; }
   .menu-row { display: inline-flex; align-items: center; gap: 8px; direction: ltr; padding: 2px 12px; border-radius: 10px; background: var(--soft); font-weight: 700; white-space: nowrap; }
@@ -69,13 +71,25 @@
       <p>أو افتح <span lang="en">Google Play</span> واكتب بالبحث: <span class="search-words">كابتن حجز ملاعب</span></p>
     </div>
     <img class="app-icon" id="app-icon" src="icon.png" width="96" height="96" alt="أيقونة كابتن">
-    <h1>كابتن صار على <span lang="en">Google Play</span></h1>
-    <p class="lead">احجز ملعب كرة القدم القريب منك خلال دقائق، وادفع نقداً في الملعب.</p>
+    <!-- Two versions of the same screen: players (every link), and pitch owners when the link's ?src= tag
+         contains "owner" (the owner ads, from 15 December 2026: ?src=tt-ad-owners). Owner lines say only
+         what facts.md says the app does for owners; never a price, a fee or "free" for owners. -->
+    <h1 class="for-player">كابتن صار على <span lang="en">Google Play</span></h1>
+    <h1 class="for-owner">ضيف ملعبك على كابتن</h1>
+    <p class="lead for-player">احجز ملعب كرة القدم القريب منك خلال دقائق، وادفع نقداً في الملعب.</p>
+    <p class="lead for-owner">ملعبك يطلع للاعبين القريبين على الخريطة بالصور والأسعار والساعات، وكل حجز يوصلك بإشعار على تلفونك.</p>
     <a class="go store-button" id="install" href="https://play.google.com/store/apps/details?id=com.captain.football">نزّل من <span lang="en">Google Play</span></a>
-    <p class="after store-button">مجاني للاعبين، وما يحتاج مجموعة ولا خطوات: اضغط <b>«تثبيت»</b> وبس.</p>
-    <ul class="points">
+    <p class="after store-button for-player">مجاني للاعبين، وما يحتاج مجموعة ولا خطوات: اضغط <b>«تثبيت»</b> وبس.</p>
+    <p class="after store-button for-owner">نزّل التطبيق وضيف ملعبك من داخله. وإذا احتجت مساعدة، راسلنا على حساباتنا.</p>
+    <ul class="points for-player">
       <li><b>للاعبين:</b> شوف الملاعب القريبة والمواعيد الفارغة، واحجز موعدك.</li>
       <li><b>لصاحب الملعب:</b> ضيف ملعبك من التطبيق، وخلّي الحجوزات توصلك مرتّبة.</li>
+    </ul>
+    <ul class="points for-owner">
+      <li><b>الحجوزات:</b> كل حجز يوصلك بإشعار، وتشوفه بوقته بالتطبيق.</li>
+      <li><b>الساعات:</b> تسدّ الساعات اللي تريدها، وتسجّل الحجز اللي يجيك مباشرة للملعب.</li>
+      <li><b>عند الباب:</b> تمسح رمز <span lang="en">QR</span> مال الحجز أو تكتب رمزه.</li>
+      <li><b>التقرير:</b> تقرير شهري بالدخل والحجوزات، ومنو حجز وما إجه.</li>
     </ul>
     <div class="help" id="store-help" hidden>
       <p><b>الزر ما فتح المتجر؟</b> عادي، بعض التطبيقات تمنعه.</p>
@@ -117,6 +131,8 @@
     var s = ""; for (var k = 0; k < 16; k++) s += "abcdefghijklmnopqrstuvwxyz0123456789".charAt(Math.floor(Math.random() * 36)); return s;
   });
   var src = keep("captain-join-src", params.get("src") && params.get("src").toLowerCase(), /^[a-z0-9_-]{1,32}$/, function () { return "direct"; });
+  // The pitch-owner version: only when the link that opened this page says so (not a tag kept from an earlier visit).
+  if (/owner/.test((params.get("src") || "").toLowerCase())) document.body.classList.add("owner");
   var openedIn = /musical_ly|TikTok|Bytedance/i.test(ua) ? "tiktok" : /Instagram/i.test(ua) ? "instagram" : /FBAN|FBAV|FB_IAB|FBIOS/i.test(ua) ? "facebook" : inApp ? "other_app" : "browser";
   var phone = android ? "android" : iphone ? "iphone" : "other";
   function count(event) {
