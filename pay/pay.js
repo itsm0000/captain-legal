@@ -1,9 +1,10 @@
 // @ts-check
 /**
  * The payment page (execution plan A4; docs/release/FEES_ROUND_2026-12.md §2): what a business pays
- * CAPTAIN, and nothing else. A pitch owner's fee balance, and a merchant's monthly subscription with
- * where his listing stands, each with its ZainCash button. The app's pay buttons open it
- * (apps/mobile/lib/links.ts). It leads nowhere near the shop: no link, no name, no shelf (Google
+ * CAPTAIN, and nothing else. The plain address is a pitch owner's fee balance with its ZainCash
+ * button, and the app's pay button opens that (apps/mobile/lib/links.ts). A merchant's monthly
+ * subscription, with where his listing stands, shows only at the address the website and his e-mail
+ * carry (P.LISTING_SEARCH), or when he comes back from paying it. It leads nowhere near the shop: no link, no name, no shelf (Google
  * Play's payments rule), and the gateway brings both payments back here, not to the shop
  * (/pay/return?to=pay in the sign-in function).
  *
@@ -38,6 +39,8 @@ const page = {
   /** @type {boolean | null} */ payAvailable: null,
   payChecked: false,
   /** @type {string | null} */ accountTrouble: null,
+  /** Opened for the listing's subscription, not from the app. */
+  listing: P.openedForListing(location.search),
   signin: { busy: false, error: "" },
   /** Which of the two payments is on its way to ZainCash, or was refused. */
   paying: { busy: false, error: "", kind: "" },
@@ -286,7 +289,9 @@ async function refreshAccount() {
   try {
     let account = await readAccount(page.returned !== null);
     if (page.returned === null && P.anyWaiting(account)) account = await readAccount(true);
-    if (account.store) await readCatalogue();
+    // Back from paying the subscription: the way back names the payment, not what the page was opened for.
+    if (P.returnedPayment(account, page.returned)?.kind === P.SUBSCRIPTION.kind) page.listing = true;
+    if (page.listing && account.store) await readCatalogue();
     page.account = account;
   } catch (error) {
     const code = error instanceof Trouble ? error.code : "SERVER_ERROR";
@@ -337,6 +342,7 @@ function takeGoogleHandoff() {
   const search = typeof kept?.search === "string" && kept.search.startsWith("?") ? kept.search : "";
   history.replaceState(null, "", location.pathname + search);
   page.returned = L.returnedPayment(search);
+  page.listing = P.openedForListing(search);
   return { credential, raw: typeof kept?.raw === "string" ? kept.raw : "" };
 }
 
@@ -446,7 +452,7 @@ function renderBanner() {
   box.replaceChildren();
   if (page.session && page.accountTrouble) box.append(banner("bad", "alert", "تعذّر فتح حسابك", L.errorWords(page.accountTrouble)));
   // Without the catalogue the subscription cannot be shown: the merchant is told, not left with half a page.
-  else if (page.account?.store && page.catalogueTrouble) box.append(banner("bad", "alert", "تعذّر الوصول إلى خادم كابتن", `${L.errorWords(page.catalogueTrouble)} أعد فتح الصفحة لترى اشتراكك.`));
+  else if (page.listing && page.account?.store && page.catalogueTrouble) box.append(banner("bad", "alert", "تعذّر الوصول إلى خادم كابتن", `${L.errorWords(page.catalogueTrouble)} أعد فتح الصفحة لترى اشتراكك.`));
 }
 
 function renderReturned() {
@@ -514,7 +520,7 @@ function payControls(what, id, label, print) {
 
 function renderBalance() {
   const box = /** @type {HTMLElement} */ (document.querySelector("#balance"));
-  box.hidden = !page.session || !P.sections(page.catalogue, page.account).balance;
+  box.hidden = !page.session || !P.sections(page.catalogue, page.account, page.listing).balance;
   box.replaceChildren();
   if (box.hidden) return;
   const due = P.dueOf(page.account);
@@ -537,7 +543,7 @@ function renderBalance() {
  */
 function renderSubscription() {
   const box = /** @type {HTMLElement} */ (document.querySelector("#subscription"));
-  const section = page.session ? P.sections(page.catalogue, page.account).store : null;
+  const section = page.session ? P.sections(page.catalogue, page.account, page.listing).store : null;
   box.hidden = section === null;
   box.replaceChildren();
   if (!section) return;
@@ -559,7 +565,17 @@ function renderSubscription() {
   box.append(h("p", { class: "small-print about" }, section.words));
 }
 
+/** What the page says it takes: the pitches' fees, and the subscription only when opened for it. */
+function renderWords() {
+  const lead = /** @type {HTMLElement} */ (document.querySelector("#lead"));
+  const rules = /** @type {HTMLElement} */ (document.querySelector("#rules"));
+  if (!page.listing || document.querySelector("#subscription-rule")) return;
+  lead.textContent = "ما يدفعه أصحاب الأعمال لكابتن: رسوم الحجوزات التي تمت عبر التطبيق ولُعبت في ملاعبك، والاشتراك الشهري. تدفعه هنا عبر زين كاش.";
+  rules.append(h("li", { id: "subscription-rule" }, "الاشتراك الشهري لمدة 30 يوماً من تأكيد الدفع، أو من نهاية المدة السارية، ولا يتجدد تلقائياً."));
+}
+
 function render() {
+  renderWords();
   renderChip();
   renderBanner();
   renderReturned();
@@ -584,7 +600,7 @@ async function start() {
   else if (page.session) await refreshAccount();
   render();
   // The hint stays in memory until the owner has signed in; a reload should not show the note again.
-  if (page.returned && page.session) history.replaceState(null, "", location.pathname);
+  if (page.returned && page.session) history.replaceState(null, "", location.pathname + (page.listing ? P.LISTING_SEARCH : ""));
 }
 
 start();

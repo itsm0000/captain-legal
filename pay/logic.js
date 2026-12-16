@@ -8,9 +8,11 @@
  * (docs/shop/logic.js), so both pages word the same thing the same way.
  *
  * Why a page of its own: the app may open a payment page for what a business owes (a fee on a
- * physical service, a listing's subscription), but the page it opens must lead nowhere near the
- * shop's digital goods (Google Play's payments rule). This page shows what the account's pitches
- * and listing owe and the ZainCash button, and nothing else.
+ * physical service), but the page it opens must lead nowhere near the shop's digital goods, nor to
+ * a listing's subscription (Google Play's payments rule, read again on 15 December 2026:
+ * docs/release/SHOP_FEE_OUT_OF_APP.md). So the plain address, the one the app opens, shows what the
+ * account's pitches owe and nothing else. The listing's subscription needs LISTING_SEARCH, which
+ * only the website and an e-mail to the merchant carry, never the app.
  */
 import * as L from "../shop/logic.js";
 
@@ -19,6 +21,12 @@ export const FEE = Object.freeze({ kind: "venue_balance", subject: "balance" });
 
 /** A merchant's month, as the server prices it (20261212020000_shops_by_subscription.sql). */
 export const SUBSCRIPTION = Object.freeze({ kind: "store_subscription", subject: "month" });
+
+/** What the address ends with when the page is opened for a listing's subscription. */
+export const LISTING_SEARCH = "?for=listing";
+
+/** Whether the address asks for the listing's subscription. @param {unknown} search */
+export const openedForListing = (search) => new URLSearchParams(String(search ?? "")).get("for") === "listing";
 
 /** The two things this page pays, and the only two kinds of payment it ever shows. */
 const KINDS = [FEE.kind, SUBSCRIPTION.kind];
@@ -64,12 +72,14 @@ export function dueOf(account) {
  * sells the subscription (L.storeSection); without it the page is the owner's balance alone, as it
  * was. With it, the balance stays for an account that owes a fee or has ever paid one, and leaves
  * for an account with a shop and no sign of a pitch, which would otherwise read "nothing due on
- * your pitches" about pitches it does not have.
- * @param {any} catalogue @param {any} account
+ * your pitches" about pitches it does not have. Not opened for the listing, it is the balance alone,
+ * whoever signs in.
+ * @param {any} catalogue @param {any} account @param {boolean} listing
  * @returns {{ balance: boolean, store: ReturnType<typeof L.storeSection> }}
  */
-export function sections(catalogue, account) {
+export function sections(catalogue, account, listing) {
   if (!account || typeof account !== "object") return { balance: false, store: null };
+  if (!listing) return { balance: true, store: null };
   const store = L.storeSection(catalogue, account, true);
   const owner = dueOf(account) > 0 || feePayments(account).length > 0;
   return { balance: owner || store === null, store };

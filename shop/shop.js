@@ -782,7 +782,7 @@ function renderStore() {
   box.append(
     h("h2", {}, icon("store"), "لأصحاب المتاجر"),
     h("p", { class: "sub" }, section.words),
-    h("a", { class: "btn ghost", href: "../pay/" }, icon("wallet"), "اشتراك متجرك وأرقامه في صفحة الدفع"),
+    h("a", { class: "btn ghost", href: "../pay/?for=listing" }, icon("wallet"), "اشتراك متجرك وأرقامه في صفحة الدفع"),
   );
 }
 
