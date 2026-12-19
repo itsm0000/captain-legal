@@ -43,8 +43,28 @@
   .key { display: inline-block; min-width: 1.8em; padding: 0 6px; border-radius: 8px; background: var(--soft); font-weight: 700; text-align: center; }
   .for-owner, .owner .for-player { display: none; }
   .owner .for-owner { display: revert; }
-  .tiktok .store-button, .tiktok #app-icon { display: none; }
-  .tiktok .way-out { margin: 0 0 22px; }
+  .tiktok .store-button, .tiktok #app-icon, .tiktok .points, .tiktok .way-out .arrows { display: none; }
+  .tiktok .way-out { margin: 34px 0 22px; padding: 16px 18px 14px; }
+  .tiktok .way-out h2 { font-size: 22px; }
+  .tiktok .way-out ol { font-size: 19px; }
+  .tiktok .way-out li + li { margin-top: 14px; }
+  .tiktok h1 { font-size: 21px; }
+  /* Inside TikTok the ⋯ sits on TikTok's own bar, just above this page: two arrows at the page's top corners
+     point at it, whichever side the phone's language puts it on. */
+  .corner { display: none; position: fixed; top: 4px; z-index: 5; width: 46px; height: 46px; border-radius: 50%; background: var(--gold-bg); color: var(--gold-ink); box-shadow: 0 4px 14px rgba(184, 134, 11, .45); align-items: center; justify-content: center; animation: nudge 1.1s ease-in-out infinite; }
+  .corner.left { left: 8px; } .corner.right { right: 8px; }
+  .tiktok .corner { display: flex; }
+  @keyframes nudge { 50% { transform: translateY(-7px); } }
+  .sheet { display: block; margin: 10px 0 2px; padding: 6px; border-radius: 14px; background: var(--soft); direction: ltr; }
+  .sheet .row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; background: var(--card); border: 2px solid var(--gold-bg); font-weight: 700; color: var(--ink); animation: glow 1.4s ease-in-out infinite; }
+  @keyframes glow { 50% { box-shadow: 0 0 0 5px rgba(242, 201, 76, .45); } }
+  .sheet .or { display: block; padding: 4px 12px 0; direction: rtl; text-align: start; color: var(--muted); font-size: 15px; font-weight: 400; }
+  .way-out p.then { color: var(--ink); font-size: 17px; }
+  .lost { display: none; margin: 12px auto 0; background: none; border: 0; color: var(--muted); font: inherit; font-size: 15px; text-decoration: underline; cursor: pointer; }
+  .tiktok .lost { display: block; }
+  .tiktok .not-tiktok { display: none; }
+  .lost-help { margin-top: 10px; text-align: start; color: var(--muted); font-size: 16px; }
+  @media (prefers-reduced-motion: reduce) { .corner, .sheet .row { animation: none; } }
   .menu-row { display: inline-flex; align-items: center; gap: 8px; direction: ltr; padding: 2px 12px; border-radius: 10px; background: var(--soft); font-weight: 700; white-space: nowrap; }
   .back { margin-top: auto; padding-top: 24px; background: none; border: 0; color: var(--muted); font: inherit; font-size: 15px; text-decoration: underline; cursor: pointer; }
   a { color: var(--gold); }
@@ -60,15 +80,24 @@
   <!-- The closed test ended on 12 December 2026: CAPTAIN is public on Google Play (Iraq), so this page,
        still the address behind the bios and the older posts, is now one button to the store. -->
   <section data-step="store">
+    <span class="corner left" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V5M5 11l7-7 7 7"/></svg></span>
+    <span class="corner right" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V5M5 11l7-7 7 7"/></svg></span>
     <!-- inside another app's browser, shown when the button could not open the store -->
     <div class="way-out" id="way-out" hidden>
       <div class="arrows" aria-hidden="true"><span>↑</span><span>↑</span></div>
       <h2 id="way-out-title">الزر ما فتح المتجر؟ سوّي هاي:</h2>
       <ol>
-        <li>اضغط النقاط الثلاث <span class="key">⋯</span> فوگ</li>
-        <li>اختار <span class="menu-row"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m16.2 7.8-2.9 6.4-6.4 2.9 2.9-6.4z"/></svg>Open in browser</span> أو «فتح في المتصفح»</li>
+        <li>اضغط النقاط الثلاث <span class="key">⋯</span> بالزاوية فوگ</li>
+        <li>اختار:
+          <span class="sheet"><span class="row"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m16.2 7.8-2.9 6.4-6.4 2.9 2.9-6.4z"/></svg>Open in browser</span><span class="or">أو «فتح في المتصفح»</span></span>
+        </li>
       </ol>
-      <p>أو افتح <span lang="en">Google Play</span> واكتب بالبحث: <span class="search-words">كابتن حجز ملاعب</span></p>
+      <p class="then">بعدها <span lang="en">Google Play</span> ينفتح وحده، اضغط <b>«تثبيت»</b> وخلصت.</p>
+      <p class="not-tiktok">أو افتح <span lang="en">Google Play</span> واكتب بالبحث: <span class="search-words">كابتن حجز ملاعب</span></p>
+      <!-- Counted as show_4 (from 19 Dec 2026; before 12 Dec show_4 was a step of the closed-test page), so the
+           counter learns how many could not find the menu, with no change to the server's list of events. -->
+      <button class="lost" type="button" id="lost">ما لگيت النقاط الثلاث؟</button>
+      <p class="lost-help" id="lost-help" hidden>سدّ تيك توك، افتح تطبيق <span lang="en">Google Play</span> واكتب بالبحث: <span class="search-words">كابتن حجز ملاعب</span></p>
     </div>
     <img class="app-icon" id="app-icon" src="icon.png" width="96" height="96" alt="أيقونة كابتن">
     <!-- Two versions of the same screen: players (every link), and pitch owners when the link's ?src= tag
@@ -179,7 +208,7 @@
   var tiktok = android && openedIn === "tiktok";
   if (tiktok) {
     document.body.classList.add("tiktok");
-    document.getElementById("way-out-title").textContent = "حتى ينزل التطبيق:";
+    document.getElementById("way-out-title").textContent = "حتى ينزل كابتن، خطوتين بس:";
     wayOut.hidden = false;
     count("show_browser");
   }
@@ -195,6 +224,11 @@
     }, 1500);
   });
   again.addEventListener("click", function () { count("tap_install_again"); });
+  document.getElementById("lost").addEventListener("click", function () {
+    var lostHelp = document.getElementById("lost-help");
+    if (lostHelp.hidden) count("show_4");
+    lostHelp.hidden = false;
+  });
 
   var shown = null;
   function show(step, event) {
