@@ -60,12 +60,10 @@
   @keyframes glow { 50% { box-shadow: 0 0 0 5px rgba(242, 201, 76, .45); } }
   .sheet .or { display: block; padding: 4px 12px 0; direction: rtl; text-align: start; color: var(--muted); font-size: 15px; font-weight: 400; }
   .way-out p.then { color: var(--ink); font-size: 17px; }
-  .search-way { display: none; margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line); text-align: start; }
-  .tiktok .search-way { display: block; }
+  .lost { display: none; margin: 12px auto 0; background: none; border: 0; color: var(--muted); font: inherit; font-size: 15px; text-decoration: underline; cursor: pointer; }
+  .tiktok .lost { display: block; }
   .tiktok .not-tiktok { display: none; }
-  .search-way p { margin: 6px 0 0; color: var(--ink); font-size: 17px; }
-  .search-way .search-or { margin: 0; color: var(--muted); font-size: 15px; }
-  .search-way .go.quiet { margin-top: 10px; font-size: 17px; padding: 12px 16px; }
+  .lost-help { margin-top: 10px; text-align: start; color: var(--muted); font-size: 16px; }
   @media (prefers-reduced-motion: reduce) { .corner, .sheet .row { animation: none; } }
   .menu-row { display: inline-flex; align-items: center; gap: 8px; direction: ltr; padding: 2px 12px; border-radius: 10px; background: var(--soft); font-weight: 700; white-space: nowrap; }
   .back { margin-top: auto; padding-top: 24px; background: none; border: 0; color: var(--muted); font: inherit; font-size: 15px; text-decoration: underline; cursor: pointer; }
@@ -96,14 +94,10 @@
       </ol>
       <p class="then">بعدها <span lang="en">Google Play</span> ينفتح وحده، اضغط <b>«تثبيت»</b> وخلصت.</p>
       <p class="not-tiktok">أو افتح <span lang="en">Google Play</span> واكتب بالبحث: <span class="search-words">كابتن حجز ملاعب</span></p>
-      <!-- The second way, shown beside the menu from 20 Dec 2026: only 22% of Android visitors found the menu (16 to
-           19 Dec), and «كابتن حجز ملاعب» is the first result in Google Play's search (checked 20 Dec). Copying the words
-           is counted as tap_chrome (an event name left from the closed-test page), so no server change is needed. -->
-      <div class="search-way" id="search-way">
-        <p class="search-or">أو بطريقة ثانية:</p>
-        <p>افتح <span lang="en">Google Play</span> واكتب بالبحث <span class="search-words" id="search-words">كابتن حجز ملاعب</span> يطلع أول نتيجة.</p>
-        <button class="go quiet" type="button" id="copy-words">انسخ الكلمات</button>
-      </div>
+      <!-- Counted as show_4 (from 19 Dec 2026; before 12 Dec show_4 was a step of the closed-test page), so the
+           counter learns how many could not find the menu, with no change to the server's list of events. -->
+      <button class="lost" type="button" id="lost">ما لگيت النقاط الثلاث؟</button>
+      <p class="lost-help" id="lost-help" hidden>سدّ تيك توك، افتح تطبيق <span lang="en">Google Play</span> واكتب بالبحث: <span class="search-words">كابتن حجز ملاعب</span></p>
     </div>
     <img class="app-icon" id="app-icon" src="icon.png" width="96" height="96" alt="أيقونة كابتن">
     <!-- Two versions of the same screen: players (every link), and pitch owners when the link's ?src= tag
@@ -230,23 +224,10 @@
     }, 1500);
   });
   again.addEventListener("click", function () { count("tap_install_again"); });
-  var copy = document.getElementById("copy-words");
-  copy.addEventListener("click", function () {
-    var words = "كابتن حجز ملاعب";
-    var done = function () { copy.textContent = "انتسخت، الصقها ببحث Google Play"; };
-    count("tap_chrome");
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(words).then(done, fallback); return; }
-    } catch (e) {}
-    fallback();
-    // Older in-app browsers: copy through a hidden text box.
-    function fallback() {
-      var box = document.createElement("textarea");
-      box.value = words; box.setAttribute("readonly", ""); box.style.position = "fixed"; box.style.opacity = "0";
-      document.body.appendChild(box); box.select();
-      try { if (document.execCommand("copy")) done(); } catch (e) {}
-      document.body.removeChild(box);
-    }
+  document.getElementById("lost").addEventListener("click", function () {
+    var lostHelp = document.getElementById("lost-help");
+    if (lostHelp.hidden) count("show_4");
+    lostHelp.hidden = false;
   });
 
   var shown = null;
